@@ -2025,3 +2025,11 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
 - **Ruling 1** (spec tail + INTEGRATOR NOTE): the round-12 review pin `burst26.verify` turned red on one seed with the
   floor fix (seed 5 1100 -> 1300; 14-seed mean 1157 -> 1136). Restated: seeds 5-8, mean <= 1250, each <= 1400 (base tree's
   fastest 1450). The fix stays.
+
+## PAUSED Nov 29 ~18:05 UTC at the user's request (switching to Claude Code CLI) — read docs/HANDOFF.md
+- early-growth workflow stopped (task wdktli44r) before its last checks, review and report; the hourly check-in
+  scheduled task is disabled. Code is committed; how to close the task is in `docs/HANDOFF.md` §5.
+- Left running to completion before the push: the fresh sweep2 on the final tree (numbers in HANDOFF §9). The
+  uninterrupted seed-1 run on the final tree was killed by the pause (it passed on the earlier version of fix 2).
+- Handoff on branch `handoff/2026-11-29` with a PR into `main`. Orchestration scripts copied from the cloud scratchpad
+  to `tools/orchestration/`; browser hand-over saves to `docs/handoff/saves/`.
