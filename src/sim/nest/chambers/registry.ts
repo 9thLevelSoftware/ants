@@ -5,7 +5,7 @@
 import type { Vec3 } from '@/core/math/vec3';
 import type { Chamber, ChamberLoad, ChamberType, DesignatedBy, Nest, Sim, SpeciesId } from '@/sim/types';
 import {
-  CHAMBER_CAPACITY, CHAMBER_CHANGE_FRACTION, CHAMBER_KEEP_OVERLAP, CHAMBER_MIN_VOL, CHAMBER_POINT_PAD_BU,
+  CHAMBER_CAPACITY, CHAMBER_CHANGE_FRACTION, CHAMBER_FLOOR_BELOW_BU, CHAMBER_KEEP_OVERLAP, CHAMBER_MIN_VOL, CHAMBER_POINT_PAD_BU,
   CHAMBER_SHRINK_FRACTION, CHAMBER_SPLIT_KEEP, DEPTH_SCAN_MAX_BU, DESIGNATABLE_TYPES,
 } from '@/sim/balance/nest';
 import { OPEN_MIN } from '../carve/keys';
@@ -303,13 +303,48 @@ function chamberQ(c: Chamber, p: Vec3, pad: number): number {
     + ((p.z - c.center.z) / (c.radii.z + pad)) ** 2;
 }
 
-/** Chamber of `nest` containing p (deepest inside its ellipsoid; ties: lower id), or null. */
+/**
+ * How far p lies below a chamber's ellipsoid on the floor of the same room, mm; Infinity when it does not. A
+ * chamber's record is an ellipsoid fitted to the detected region, and a dug floor is not an ellipsoid: where the
+ * floor sags below the record (a hand-dug founding cell, the edge of a room) brood put down on it read as outside
+ * every chamber, died of exposure and were picked up again by the sorters, over and over (early-growth: seed 1's
+ * player cell, 3 eggs in a day). A point counts as on the chamber's floor when it is inside the chamber's padded
+ * footprint, at most CHAMBER_FLOOR_BELOW_BU under the ellipsoid, and the column from it up to the ellipsoid is open.
+ */
+function floorGapBelow(sim: Sim, c: Chamber, p: Vec3, pad: number): number {
+  const fx = (p.x - c.center.x) / (c.radii.x + pad), fz = (p.z - c.center.z) / (c.radii.z + pad);
+  const h = fx * fx + fz * fz;
+  if (h > 1 || p.y >= c.center.y) return Infinity;
+  const bottom = c.center.y - (c.radii.y + pad) * Math.sqrt(1 - h);
+  const gap = bottom - p.y;
+  if (gap <= 0 || gap > CHAMBER_FLOOR_BELOW_BU * sim.world.bu) return Infinity;
+  const v = sim.carve.voxel, i = Math.round(p.x / v), k = Math.round(p.z / v);
+  // the sample the point rests on may be partly solid: the column is checked from half a voxel above it
+  for (let y = p.y + 0.5 * v; y < bottom; y += v) if (sim.carve.sampleAt(i, Math.round(y / v), k) < OPEN_MIN) return Infinity;
+  return gap;
+}
+
+/**
+ * Where p is in a chamber: its normalised ellipsoid distance (<= 1 inside), else 1 + the gap in BU when it lies on
+ * the room's floor below the ellipsoid (floorGapBelow), else Infinity.
+ */
+function pointScore(sim: Sim, c: Chamber, p: Vec3, pad: number): number {
+  const q = chamberQ(c, p, pad);
+  if (q <= 1) return q;
+  const gap = floorGapBelow(sim, c, p, pad);
+  return Number.isFinite(gap) ? 1 + gap / sim.world.bu : Infinity;
+}
+
+/**
+ * Chamber of `nest` containing p (deepest inside its ellipsoid, else nearest above p on the room's floor below it;
+ * ties: lower id), or null.
+ */
 export function chamberAtIn(sim: Sim, nest: Nest, p: Vec3): Chamber | null {
   const pad = CHAMBER_POINT_PAD_BU * sim.world.bu;
-  let best: Chamber | null = null, bestQ = 1;
+  let best: Chamber | null = null, bestQ = Infinity;
   for (const c of nest.chambers) {
-    const q = chamberQ(c, p, pad);
-    if (q <= bestQ && (q < bestQ || !best || c.id < best.id)) { bestQ = q; best = c; }
+    const q = pointScore(sim, c, p, pad);
+    if (q < bestQ || (q === bestQ && q < Infinity && best && c.id < best.id)) { bestQ = q; best = c; }
   }
   return best;
 }
@@ -321,7 +356,7 @@ export function findChamberAtImpl(sim: Sim, p: Vec3): Chamber | null {
     if (!nest.alive) continue;
     const c = chamberAtIn(sim, nest, p);
     if (!c) continue;
-    const q = chamberQ(c, p, pad);
+    const q = pointScore(sim, c, p, pad);
     if (q < bestQ) { bestQ = q; best = c; }
   }
   return best;

@@ -10,6 +10,12 @@ import { runOpening } from './playerOpeningKit';
 
 /** R14: 4 game hours. */
 const R14_TICKS = 4 * TICKS_PER_HOUR;
+/**
+ * A hand-over that stays cold until the entrance opens has not started R14's clock (warmFromTicks -1); it is held
+ * to a bound in ticks from the hand-over instead (early-growth item 9): twice R14, 8 game hours. Cold workers dig
+ * slowly, but a plug they cannot reopen in a night is a failure (seed 4 opened after 1250 ticks, winter-sugar A1).
+ */
+const R14_COLD_TICKS = 2 * R14_TICKS;
 const ENV = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
 interface Reopened { openedAfterTicks: number; outsideAfterTicks: number; warmFromTicks: number; fullBandC: number }
@@ -26,9 +32,9 @@ describe.skipIf(!ENV.FOUNDRESS_LONG)('the player\'s opening, headless (opening-f
       expect(result.failure).toBeNull();
       const r = result.checks.reopened as Reopened;
       expect(r.openedAfterTicks).toBeGreaterThan(0);
-      // the clock starts at the hand-over when the air is warm then, else at the first warm hour (-1: none yet, and
-      // the entrance opened while still cold, so it is within any clock)
-      const bound = (r.warmFromTicks >= 0 ? r.warmFromTicks : Infinity) + R14_TICKS;
+      // the clock starts at the hand-over when the air is warm then, else at the first warm hour (-1: none yet, the
+      // entrance opened while still cold: then the bound in ticks from the hand-over)
+      const bound = r.warmFromTicks >= 0 ? r.warmFromTicks + R14_TICKS : R14_COLD_TICKS;
       expect(r.openedAfterTicks).toBeLessThanOrEqual(bound);
       expect(r.outsideAfterTicks).toBeLessThanOrEqual(bound);
       if (c.layBatches === 2) expect((result.checks.clutch as { eggs: number }).eggs).toBeLessThanOrEqual(12);

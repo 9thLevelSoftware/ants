@@ -57,7 +57,11 @@ export interface SpillCache {
   sk: Int32Array;
   /** Spill height of each sorted sample, in sample layers (water level j * voxel mm). */
   level: Int32Array;
-  /** Cumulative open volume (BU^3), wet wall area (BU^2) and K x area (BU^3/s) of the first n samples (length n + 1). */
+  /**
+   * Cumulative open volume (BU^3), wet wall area (BU^2) and K x area (BU^3/s) of the first n samples in the priority
+   * flood's order (length n + 1). At each layer boundary these are the same samples as the first n of `si`; inside a
+   * layer `si` is ordered by height and distance (orderWithinLayers), the tables are not.
+   */
   cumVol: Float64Array;
   cumWall: Float64Array;
   cumKA: Float64Array;
@@ -195,8 +199,35 @@ function chamberMembers(c: Chamber, si: Int32Array, sj: Int32Array, sk: Int32Arr
   return Int32Array.from(list);
 }
 
-/** Builds the spill cache of a nest from the current carve grid and records. */
-export function buildSpill(sim: Sim, nest: Nest): SpillCache {
+/**
+ * Reorders the samples of each spill layer (a run of equal level; the runs and their members stay as the priority
+ * flood made them): lower samples first, then by distance to the pool bottom (the lowest open sample), ties in flood
+ * order. Only which samples of a partly filled layer read as flooded changes: the cumulative volume, wall and
+ * drainage tables are summed in the flood's order before it, so no flood volume, level or drainage changes. The
+ * flood's own order within a layer is breadth-first, so a partly filled last layer read as a prefix (E22) had
+ * straight diagonal edges (early-growth item 8); in this order it fills the deepest parts first, then in rounds.
+ */
+function orderWithinLayers(
+  si: Int32Array, sj: Int32Array, sk: Int32Array, level: Int32Array, i0: number, j0: number, k0: number,
+): { si: Int32Array; sj: Int32Array; sk: Int32Array } {
+  const n = si.length;
+  const perm = new Int32Array(n);
+  const d2 = new Float64Array(n);
+  for (let s = 0; s < n; s++) {
+    perm[s] = s;
+    d2[s] = (si[s] - i0) ** 2 + (sj[s] - j0) ** 2 + (sk[s] - k0) ** 2;
+  }
+  perm.sort((a, b) => level[a] - level[b] || sj[a] - sj[b] || d2[a] - d2[b] || a - b);
+  const oi = new Int32Array(n), oj = new Int32Array(n), ok = new Int32Array(n);
+  for (let s = 0; s < n; s++) { const q = perm[s]; oi[s] = si[q]; oj[s] = sj[q]; ok[s] = sk[q]; }
+  return { si: oi, sj: oj, sk: ok };
+}
+
+/**
+ * Builds the spill cache of a nest from the current carve grid and records. The volume, wall and drainage tables
+ * are cumulative in the priority flood's order; `layerOrder: false` (tests) also leaves the samples in that order.
+ */
+export function buildSpill(sim: Sim, nest: Nest, opts: { layerOrder?: boolean } = {}): SpillCache {
   const v = sim.carve.voxel, bu = sim.world.bu, vox = (v / bu) ** 3;
   const seeds = seedsOf(sim, nest);
   const at = new SampleTable();
@@ -207,7 +238,7 @@ export function buildSpill(sim: Sim, nest: Nest): SpillCache {
   const box = { i0: 1e9, j0: 1e9, k0: 1e9, i1: -1e9, j1: -1e9, k1: -1e9 };
   // only the samples the priority flood reaches from the pool bottom form the basin: a part of the cavity that is
   // not connected to it (a trial pit beside a plugged founding cell) holds none of this water
-  let out = 0;
+  let out = 0, bottom = -1;
   if (n > 0) {
     // bucket priority flood on layers from the pool bottom: level(v) = max(level(u), j(v))
     let jMin = Infinity, jMax = -Infinity;
@@ -234,6 +265,7 @@ export function buildSpill(sim: Sim, nest: Nest): SpillCache {
       }
     }
     if (out < n) { si = si.slice(0, out); sj = sj.slice(0, out); sk = sk.slice(0, out); level = level.slice(0, out); }
+    bottom = start;
   }
   const cumVol = new Float64Array(out + 1), cumWall = new Float64Array(out + 1), cumKA = new Float64Array(out + 1);
   // cumulative tables in sorted order
@@ -245,6 +277,11 @@ export function buildSpill(sim: Sim, nest: Nest): SpillCache {
     cumVol[s + 1] = cumVol[s] + vol;
     cumWall[s + 1] = cumWall[s] + (wall ? FLOOD_WALL_FACE_BU2 : 0);
     cumKA[s + 1] = cumKA[s] + (wall ? FLOOD_WALL_FACE_BU2 * drainK(sim, i, j, k) : 0);
+  }
+  // which samples of a partly filled layer read as flooded (index order); the tables above keep the flood's order
+  if (bottom >= 0 && opts.layerOrder !== false) {
+    ({ si, sj, sk } = orderWithinLayers(si, sj, sk, level, I[bottom], J[bottom], K[bottom]));
+    for (let s = 0; s < out; s++) index.set(si[s], sj[s], sk[s], s);
   }
   // the box spans the whole cavity, the unreached parts too: a carve there (a trial pit dug below the cell) can
   // move the pool bottom, so it must mark the cache stale (runtime.ts carve listener)

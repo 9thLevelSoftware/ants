@@ -309,6 +309,12 @@ export const CHAMBER_KEEP_OVERLAP = 0.5;
 export const CHAMBER_SHRINK_FRACTION = 0.5;
 /** findChamberAt: a point within the chamber ellipsoid grown by this, BU. */
 export const CHAMBER_POINT_PAD_BU = 0.5;
+/**
+ * findChamberAt: a point at most this far below a chamber's (padded) ellipsoid, inside its footprint and joined to
+ * it by an open column, lies on the room's floor and counts as in the chamber (early-growth: a dug floor sags below
+ * the fitted ellipsoid; brood put down there read as outside every chamber), BU.
+ */
+export const CHAMBER_FLOOR_BELOW_BU = 3;
 /** Roof / depth scans stop after this, BU. */
 export const DEPTH_SCAN_MAX_BU = 400;
 /** Microclimate refresh per chamber, ticks (GDD 03 §9.2 MICRO_UPDATE_S 25 s). */
