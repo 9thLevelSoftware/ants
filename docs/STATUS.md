@@ -1993,3 +1993,21 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
   cell) kill 8 brood in a day. Uncommitted-then code for items 4 (alert focus) and 5 (test-world hand-over).
 - Relaunched: task `wdktli44r`, run `wf_d622381b-189` (early-growth opus / opus, RESUME note). Container restarted
   during the wait (restart 11); nothing ran meanwhile.
+
+### Nov 29 ~17:02 UTC — check-in: early-growth found two real defects; growth check passes on seeds 1-3 (resumed)
+- No restart (up since 15:49). Engineer (Opus, resume 2) progress `docs/design/tasks/progress/early-growth-impl.md`:
+  - **Defect 1 (the stopped laying):** a queen released after possession is given task `rest`, and `restBehaviour` ran the
+    worker rest loop for her, so she never laid again. Fix in `idle.ts` (queen with `rest` runs queen.ts); test
+    `queenRelease.test.ts` red without (0 eggs vs >= 7). Seed 2 headless from the browser's day save: brood 11 -> 6 -> 4
+    without, 11 -> 18 -> 17 with.
+  - **Defect 2 (seed 1's brood deaths):** the hand-dug cell floor sags 2-9 mm below the royal chamber's fitted ellipsoid,
+    so eggs put down on it read as outside every chamber (exposure hazard, re-sorted in a loop). Fix in
+    `chambers/registry.ts` (open floor <= `CHAMBER_FLOOR_BELOW_BU` 3 under the footprint counts as in the chamber);
+    `floorBelow.test.ts` red without. A classification fix, not a balance rule: no ruling needed.
+  - The protein laying gate (R4/R32b) holds the queen part of the day with the 24-egg clutch: working as written, not changed.
+  - Browser, both fixes, resumed from the hand-over saves: growth check PASSES on seeds 1, 2, 3 (brood 10/17/16, 11/17/14,
+    9/19/15); workers flat (no eclosions yet in two days, expected).
+  - B items: 9 done (R14 cold bound, D45 evidence), 7 not a defect (drink runs until full by GDD 01 §7.3; guard test),
+    8 implemented (flood last layer ordered by height; test), 4 and 5 in the Nov 27 snapshot.
+- Running: FRESH 15-run sweep from frozen tree `/home/user/frozen-earlygrowth1` (sim hash 530b560b; the floor fix acts
+  before the hand-over) -> `test-output/early-growth/sweep1`, ~17:50; next the uninterrupted title-to-25 seed 1 run.
