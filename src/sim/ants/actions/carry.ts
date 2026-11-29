@@ -54,7 +54,8 @@ export function broodCarriedBy(sim: Sim, ant: Ant): Brood[] {
 function placeBrood(sim: Sim, ant: Ant, b: Brood, at: Vec3): void {
   b.carriedBy = -1;
   b.pos = { x: at.x, y: at.y, z: at.z };
-  const ch = ports.findChamberAt(sim, at);
+  // on a room's floor that sags below the chamber record the brood is still in the chamber (early-growth)
+  const ch = ports.findRestingChamber(sim, at);
   b.chamberId = ch ? ch.id : -1;
   b.nestId = ant.nestId;
 }

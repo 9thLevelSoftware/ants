@@ -91,3 +91,13 @@ If the task runs long, the must-haves are A (all of it) and items 4, 5, 9.
 3. The 15-run check of item 3 holds.
 4. B items done or reported with cause and owner.
 5. Typecheck clean; tests green in touched folders; report complete.
+
+## Integrator ruling 1 (18:03 UTC Nov 29) - burst26.verify and the floor fix
+The brood put-down floor fix (`findRestingChamber`, `CHAMBER_FLOOR_BELOW_BU` 2) is a real defect fix and stays. It moves
+one seed of the round-12 review pin (seed 5: 1100 -> 1300 ticks) while the 14-seed mean improves (1157 -> 1136): that is
+chaos on one seed, not a lost gain. The pin's purpose is to fail on the tree without round 12's hygiene rule (measured
+there 1450-2150 ticks) and pass with it. **Restate it, as the integrator, so:** seeds 5, 6, 7, 8; the mean at most 1250
+ticks **and** every seed at most 1400 ticks (below the base tree's fastest 1450). Keep the header comment, add one line
+citing this ruling and the measured values per seed with the fix. If any seed exceeds 1400, do not loosen further:
+report the seed's trace (who hauls, when) in the progress file instead. If the test file has a way to switch the
+round-12 rule off (haul cap / idle nurses carrying waste), show it red that way; otherwise cite the base numbers.

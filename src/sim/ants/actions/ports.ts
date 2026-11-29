@@ -31,6 +31,8 @@ export const ports = {
   sealEntrance: late(() => nest.sealEntrance),
   unsealEntrance: late(() => nest.unsealEntrance),
   findChamberAt: late(() => nest.findChamberAt),
+  /** Chamber brood put down at a point rests in (the room's floor below its record counts; early-growth). */
+  findRestingChamber: late(() => nest.findRestingChamber),
   bestBroodChamber: late(() => nest.bestBroodChamber),
   nearestEntrance: late(() => nest.nearestEntrance),
   // colony (colony-core): ledger, brood feeding, eggs, allocation

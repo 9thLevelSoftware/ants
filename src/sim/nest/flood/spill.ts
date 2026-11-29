@@ -209,7 +209,7 @@ function chamberMembers(c: Chamber, si: Int32Array, sj: Int32Array, sk: Int32Arr
  */
 function orderWithinLayers(
   si: Int32Array, sj: Int32Array, sk: Int32Array, level: Int32Array, i0: number, j0: number, k0: number,
-): { si: Int32Array; sj: Int32Array; sk: Int32Array } {
+): { si: Int32Array<ArrayBuffer>; sj: Int32Array<ArrayBuffer>; sk: Int32Array<ArrayBuffer> } {
   const n = si.length;
   const perm = new Int32Array(n);
   const d2 = new Float64Array(n);

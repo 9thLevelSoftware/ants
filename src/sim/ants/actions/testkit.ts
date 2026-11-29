@@ -63,6 +63,7 @@ export function installFakes(sim: Sim, over: Partial<Ports> = {}): { fake: FakeW
       return false;
     },
     findChamberAt: (_s, p) => fake.chambers.find((c) => insideChamber(c, p)) ?? null,
+    findRestingChamber: (_s, p) => fake.chambers.find((c) => insideChamber(c, p)) ?? null,
     depositFood: (s, colonyId, c, p) => {
       const col = s.stores.colonies.get(colonyId);
       if (!col) return { c: 0, p: 0 };

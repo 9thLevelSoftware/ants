@@ -2011,3 +2011,17 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
     8 implemented (flood last layer ordered by height; test), 4 and 5 in the Nov 27 snapshot.
 - Running: FRESH 15-run sweep from frozen tree `/home/user/frozen-earlygrowth1` (sim hash 530b560b; the floor fix acts
   before the hand-over) -> `test-output/early-growth/sweep1`, ~17:50; next the uninterrupted title-to-25 seed 1 run.
+
+### Nov 29 ~18:04 UTC — check-in: early-growth browser bars met; final sweep running; ruling 1
+- Uninterrupted seed 1 title-to-25 PASSED at 17:07 (all beats, exit 0) on the broad floor rule. The engineer then
+  narrowed the rule (it broke `spoilScenario`: tunnel floors under chambers read as chamber): `findChamberAt` unchanged,
+  new `findRestingChamber` used only by `placeBrood`, `CHAMBER_FLOOR_BELOW_BU` 3 -> 2. Final tree frozen
+  `/home/user/frozen-earlygrowth2` (hash cad68966). Resumed seeds 1/2/3 on it: PASS (brood 10/18/19, 11/18/13, 11/16/14);
+  full seed 1 run (b-s1fullh) running; fresh sweep2 running (sweep1 on the broad rule: 14 of 15, kd #3 at 0.99 of R27,
+  every archetype >= 2 of 3, workers 250 against the 251 bar).
+- Item 6 ("No diggers free") not a defect: two plans (architect + player) share a dig target of 4 of 14 workers and
+  diggers work one plan at a time, so the other plan's slots read stalled. A label for the UI to own. Item 10 reported,
+  not fixed (readersCost: conflicting review requirements; escapeDig: last 2 targets at the shaft lip not opened by bites).
+- **Ruling 1** (spec tail + INTEGRATOR NOTE): the round-12 review pin `burst26.verify` turned red on one seed with the
+  floor fix (seed 5 1100 -> 1300; 14-seed mean 1157 -> 1136). Restated: seeds 5-8, mean <= 1250, each <= 1400 (base tree's
+  fastest 1450). The fix stays.

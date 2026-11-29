@@ -16,7 +16,7 @@ import { PLAN_CLIP_BU, DIG_RAMP_RADIUS_BU } from '@/sim/balance/nest';
 import { TICKS_PER_DAY } from '@/sim/time';
 import { digBiteImpl } from './bite';
 import { carveEllipsoid, carveSphere, fillSphere, forChangedSamples, readBox, sphereBox } from './carveOps';
-import { chamberById, designateChamberImpl, findChamberAtImpl } from './chambers/registry';
+import { chamberById, designateChamberImpl, findChamberAtImpl, findRestingChamberImpl } from './chambers/registry';
 import { bestBroodChamberImpl } from './chambers/upkeep';
 import { entranceToUnplug as entranceToUnplugImpl, nearestOpenEntrance, sealEntranceImpl, unplugStandPoint as unplugStandPointImpl, unsealEntranceImpl } from './entrances';
 import { pileOverOpenings } from './moundRelax';
@@ -199,6 +199,11 @@ export function siteAt(_sim: Sim, _p: Vec3): SiteReport | null {
 /** Chamber containing p, or null. */
 export function findChamberAt(sim: Sim, p: Vec3): Chamber | null {
   return findChamberAtImpl(sim, p);
+}
+
+/** Chamber a thing put down at p rests in: containing p, else the room floor p lies on below a chamber; or null. */
+export function findRestingChamber(sim: Sim, p: Vec3): Chamber | null {
+  return findRestingChamberImpl(sim, p);
 }
 
 /** Best chamber id for a brood stage in a nest (microclimate ranking, GDD 03 §9.4), -1 none. */
