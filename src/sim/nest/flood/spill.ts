@@ -225,7 +225,9 @@ function orderWithinLayers(
 
 /**
  * Builds the spill cache of a nest from the current carve grid and records. The volume, wall and drainage tables
- * are cumulative in the priority flood's order; `layerOrder: false` (tests) also leaves the samples in that order.
+ * are cumulative in the priority flood's order. `layerOrder: true` reorders the samples inside each layer
+ * (orderWithinLayers); it is off by default since the early-growth close: which samples read as wet moved the colony
+ * (five long runs: 98 -> 91 workers at winter 2, R34 4 -> 3 of 5), and the GDD item asked for no flood change.
  */
 export function buildSpill(sim: Sim, nest: Nest, opts: { layerOrder?: boolean } = {}): SpillCache {
   const v = sim.carve.voxel, bu = sim.world.bu, vox = (v / bu) ** 3;
@@ -279,7 +281,7 @@ export function buildSpill(sim: Sim, nest: Nest, opts: { layerOrder?: boolean } 
     cumKA[s + 1] = cumKA[s] + (wall ? FLOOD_WALL_FACE_BU2 * drainK(sim, i, j, k) : 0);
   }
   // which samples of a partly filled layer read as flooded (index order); the tables above keep the flood's order
-  if (bottom >= 0 && opts.layerOrder !== false) {
+  if (bottom >= 0 && opts.layerOrder === true) {
     ({ si, sj, sk } = orderWithinLayers(si, sj, sk, level, I[bottom], J[bottom], K[bottom]));
     for (let s = 0; s < out; s++) index.set(si[s], sj[s], sk[s], s);
   }

@@ -2,6 +2,7 @@
 // so water from above showed straight diagonal edges. Inside each layer the samples now read as flooded lowest
 // first, then by distance to the pool bottom; the cumulative volume, wall and drainage tables keep the flood's
 // order, so no flood volume, level or drainage changes (checked against a build in the flood's order).
+// Off by default since the early-growth close (`layerOrder: true` turns it on): it changes which samples are wet.
 import { describe, expect, it } from 'vitest';
 import { makeTestSim } from '@/sim/testing';
 import { commandsSystem } from '@/sim/systems';
@@ -33,8 +34,18 @@ const key = (c: SpillCache, s: number) => `${c.si[s]},${c.sj[s]},${c.sk[s]}`;
 
 describe('spill layers: order inside a layer, volumes unchanged', () => {
   const { sim, nest } = setup();
-  const now = buildSpill(sim, nest);
+  const now = buildSpill(sim, nest, { layerOrder: true });
   const flood = buildSpill(sim, nest, { layerOrder: false });
+
+  // early-growth close: the in-layer order is off by default. Which samples of a partly filled layer read as flooded
+  // decides which ants and brood stand in water, so the order moved the colony: on the five long runs to the second
+  // winter it took workers at winter 2 from 98 to 91 and R34 >= 1.0 x from 4 of 5 to 3 of 5 (early-growth-report.md, C).
+  it('the default build keeps the flood order inside each layer', () => {
+    const def = buildSpill(sim, nest);
+    expect(Array.from(def.si)).toEqual(Array.from(flood.si));
+    expect(Array.from(def.sj)).toEqual(Array.from(flood.sj));
+    expect(Array.from(def.sk)).toEqual(Array.from(flood.sk));
+  });
 
   it('volume, wall, drainage and level tables are those of the flood order; each layer holds the same samples', () => {
     expect(Array.from(now.cumVol)).toEqual(Array.from(flood.cumVol));
