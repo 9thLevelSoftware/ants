@@ -1983,3 +1983,13 @@ fixed at the cause; plus the small sim items (alert focus, test-world hand-over,
 flood fill shape, winter-sugar review minors, escapeDig, readersCost).
 - wf-build launched 10:13 UTC Nov 27: task `w9pryrrmk`, run `wf_f1d8e8c5-50e` (early-growth opus / opus). Journal:
   `/root/.claude/projects/-home-user/5d615ab8-0e9f-5b70-a250-dd35942c7bf1/subagents/workflows/wf_f1d8e8c5-50e/journal.jsonl`.
+
+### Nov 29 ~15:50 UTC — early-growth relaunched (it was cut off by the weekly usage limit on Nov 27 ~11:10 UTC)
+
+- The first engineer's work so far (committed as a snapshot): a headless probe that loads the browser's hand-over
+  saves and replays the script's actions; findings: the player's founding chamber is shallow (26-32 mm against the
+  sweep template's 42 mm) so its temperature follows the air (12-27 C) and laying stops at night; the queen's gut
+  protein sits below the egg cost most of the time; with the script's spill, hygiene deaths (meconium, corpses in the
+  cell) kill 8 brood in a day. Uncommitted-then code for items 4 (alert focus) and 5 (test-world hand-over).
+- Relaunched: task `wdktli44r`, run `wf_d622381b-189` (early-growth opus / opus, RESUME note). Container restarted
+  during the wait (restart 11); nothing ran meanwhile.
