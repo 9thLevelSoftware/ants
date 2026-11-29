@@ -18,6 +18,7 @@
 //   FIRSTPLAY_STANDIN_TRAIL=1      STAND-IN: lay the trail to the food by hand when no forager has (beat 13 -> 14; recorded in result.standIns)
 //   FIRSTPLAY_CONTINUE=1           a failed check is recorded (result.softFailures) and the run goes on to the next beat (not a pass)
 //   FIRSTPLAY_SHORT=1              the short run (portable build): title, new colony, intro, queen, workers, save
+//   FIRSTPLAY_DAYS_CHECKPOINT=<file> (early-growth, instrumentation only) write the game exported right before the two 8x days of beats 21-22
 import fs from 'node:fs';
 import {
   clearPose, digBite, findSite, FULL_RUN_BEATS, growthVerdict, helpers, lastSeq, nestOf, ROOM_MAX_ROUNDS, SHAFT_DEPTH_BU,
@@ -770,6 +771,10 @@ async function colonyBeats(h, result, { page, click, done, log }) {
   await g(() => window.__game.setSpeed(8));
   const sp8 = (await summary()).time;
   expect(sp8.speed === 8, '8x refused while observing', sp8);
+  if (process.env.FIRSTPLAY_DAYS_CHECKPOINT) {
+    const x = await g(() => window.__game.saves.export('current', 'text'));
+    if (x?.ok && typeof x.text === 'string') { fs.writeFileSync(process.env.FIRSTPLAY_DAYS_CHECKPOINT, x.text); log('days checkpoint written', await g(() => window.__game.summary().time.tick)); } else log('days checkpoint export failed', JSON.stringify(x).slice(0, 200));
+  }
   const growth = [await g(() => window.__game.query.growth())];
   const dayOf = () => g(() => { const t = window.__game.summary().time; return `${t.season} ${t.dayOfSeason}`; });
   const dayStart = await dayOf();

@@ -1,7 +1,7 @@
 // `idle` and `rest` (GDD 02 §10.11). Idle workers walk home if outside, then wander slowly in a rest / general
 // chamber near the colony centre (else the entrance chamber, where returning foragers find them as liquid
 // receivers, §5.3), with ambient trophallaxis as a visual event; the allocator re-evaluates them every
-// IDLE_REEVAL_S. `rest` as a task is the rest state of common.ts. Queens with task `idle` run queen.ts.
+// IDLE_REEVAL_S. `rest` as a task is the rest state of common.ts. Queens with task `idle` or `rest` run queen.ts.
 
 import type { Ant, Behaviour, Sim } from '@/sim/types';
 import { rngChance } from '@/core/rng';
@@ -97,11 +97,20 @@ export const idleBehaviour: Behaviour = {
   exit: (sim, ant) => releaseAll(sim, ant),
 };
 
-/** `rest` as an assigned task: rest until recovered, then hand the ant back to the allocator as idle. */
+/**
+ * `rest` as an assigned task: rest until recovered, then hand the ant back to the allocator as idle. A queen with
+ * task `rest` (GDD 01 §3.5 rule 3: a released established queen rests, "laying handled by the queen system") runs
+ * queen.ts as with `idle`: the allocator never hands a queen a task back, so the worker rule below would keep her
+ * wandering and never laying (early-growth: possessed at beat 17, she laid no egg in the two days of beats 21-22).
+ */
 export const restBehaviour: Behaviour = {
   task: 'rest',
-  enter: (sim, ant) => setState(sim, ant, 'rest'),
+  enter: (sim, ant) => {
+    if (ant.caste === 'queen') { queenEnter(sim, ant); return; }
+    setState(sim, ant, 'rest');
+  },
   update: (sim, ant) => {
+    if (ant.caste === 'queen') { queenUpdate(sim, ant); return; }
     if (ant.state !== 'rest' && ant.carry.kind === 'none') { requestTask(sim, ant, 'idle', 'fatigue'); return; }
     think(sim, ant, 'idle', idleStep);
   },

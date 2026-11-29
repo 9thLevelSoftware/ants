@@ -10,6 +10,7 @@ import { autoClutchFor, startAuto } from './auto';
 import { eggsLaidTotal } from './clutch';
 import { beginLapse } from './lapse';
 import { bindFoundingCommands } from './entry';
+import { finishWithWorkers, nestWithWorkers } from './finishNow';
 
 const reject = (sim: Sim, commandType: string, reason: string): void => sim.emit({ type: 'command-rejected', commandType, reason });
 
@@ -78,6 +79,9 @@ function completeFounding(sim: Sim, c: CommandOf<'cheat.completeFounding'>): voi
   const op = openingOf(sim);
   const q = foundingQueen(sim);
   if (!op || !q || op.done || op.phase === 'failed' || op.phase === 'handover') { reject(sim, c.type, 'invalid-phase'); return; }
+  // a colony that has its workers already (the test world starts after the founding) has nothing left to found
+  const done = nestWithWorkers(sim);
+  if (done) { finishWithWorkers(sim, op, q, done); return; }
   startAuto(q, autoClutchFor(sim, Number.isFinite(c.workers) ? c.workers : 10));
   if (op.phase === 'intro-card') { ensureThermal(sim); setPhase(sim, op, 'dealation'); }
   if (op.phase === 'dealation') setPhase(sim, op, 'search');
