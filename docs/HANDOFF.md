@@ -1,7 +1,8 @@
 # FOUNDRESS — handoff for a new AI session
 
 Written 2026-11-29 ~18:10 UTC by the orchestrating session (cloud, claude.ai/code), at the user's request, before the
-user switches to Claude Code CLI. Read this file first, then `docs/STATUS.md` from "### Nov 27" to the end.
+user switches to Claude Code CLI. Read this file first, then `docs/STATUS.md` from "### Nov 27" to the end (the earlier "PAUSED" entries in STATUS show
+how past resumes were done).
 
 ---
 
@@ -37,11 +38,12 @@ features, ~55-60 % by remaining effort (species balancing is the big unknown). N
   local git identity.
 - **Git:** remote `origin` = `https://github.com/9thLevelSoftware/ants.git`. Until now every commit went straight to
   `main` and was pushed after each commit. This handoff is on branch `handoff/2026-11-29` with a PR into `main`
-  (merge it, then continue on `main` or on feature branches as you prefer).
+  (merge it, then continue on `main` or on feature branches as you prefer). The handoff commit also untracks a stray
+  `tools/sim/__pycache__/*.pyc` and adds `__pycache__/` to `.gitignore`.
 - **Commit trailer used in this project** (keep the user's own instructions above any default):
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (adjust to the model actually committing). Do not put
   model identifiers anywhere else in repo files.
-- **Usage limits:** the account has hit its weekly usage limit twice (Nov 12-15, Nov 18-22, Nov 27-29). Rule the user
+- **Usage limits:** the account has hit its weekly usage limit three times (Nov 12-15, Nov 18-22, Nov 27-29). Rule the user
   accepted: if a workflow fails on a usage limit, commit a snapshot, write the state in `docs/STATUS.md`, and stop until
   the user says to go on.
 - **Ultracode was on** in the cloud session (use multi-agent workflows for substantive work, adversarial review of
@@ -61,7 +63,7 @@ features, ~55-60 % by remaining effort (species balancing is the big unknown). N
 | `docs/research/tech-stack.md` | exact versions + §7 gotchas (read before touching build/harness) |
 | `docs/design/gdd/01..08-*.md` | the game design document (~150k words); `00-index.md` = registry, shared constants, decision log; `digests/` = maps; `DEVIATIONS.md` = every place the build departs from the GDD, with rulings and evidence; `traceability.md` |
 | `docs/design/tdd/` | technical design + contracts guidance |
-| `docs/design/tasks/*.md` | **one spec per task** (≈100); `*-report.md` = the engineer's report; `reviews/*.json` = impl report + independent review + fix report; `progress/*-{impl,review,fix}.md` = live progress logs; `00-module-map.md` = module ownership and Stage 1/2/3 plan |
+| `docs/design/tasks/*.md` | **one spec per task** (~100 specs among ~130 files); `*-report.md` = the engineer's report; `reviews/*.json` = impl report + independent review + fix report; `progress/*-{impl,review,fix}.md` = live progress logs; `00-module-map.md` = module ownership and Stage 1/2/3 plan |
 | `docs/design/tasks/colony-life.md` + `colony-life-ledger.md` | the long economy-balancing campaign (15 rounds, rulings R1-R43, "the bars") |
 | `docs/STATUS.md` | the orchestrator's running log (2000+ lines). Newest at the bottom. |
 | `docs/MANUAL.md` | player manual (tested by `tests/docs`) |
@@ -93,7 +95,21 @@ without it.
 | `tools/orchestration/wf-build.js` | the Workflow script used for every build task (copied from the cloud scratchpad; `ROOT` is hard-coded to `/home/user/foundress` — change it) |
 | `tools/orchestration/wf-life.js` | older colony-life round workflow |
 | `tools/orchestration/firstplay-resume.sh TAG 1 2 3`, `firstplay-full.sh N` | the early-growth browser run queues (paths hard-coded) |
+| `docs/handoff/early-growth-sweep{1,2}-table.md` | early-growth's 15-colony tables (1: broad version of fix 2; 2: final tree) |
 | `docs/handoff/saves/s{1,2,3}-handover.save` | the browser hand-over saves the growth check resumes from (copied out of git-ignored `test-output/`) |
+
+### Fresh machine (the cloud box had all of this preinstalled)
+- Node 22 + npm 10; `npm install`.
+- Playwright installed **globally** with Chromium (`npm i -g playwright && npx playwright install chromium` on your own
+  machine — the "never playwright install" rule applied only to the cloud box, whose browsers were at
+  `/opt/pw-browsers`). The harness finds Playwright in the project, `NODE_PATH`, `/opt/node-tools/node_modules` or
+  `npm root -g`.
+- python3 (the `*-table.py` scripts).
+- Several GB of free RAM for vitest (`vitest.config.ts` caps it at 2 workers) and disk for `test-output/`.
+- Hard-coded `/home/user/foundress` in: `tools/sim/freeze.sh` (also symlinks `test-output/viab`, which will not exist —
+  drop that line), `tools/orchestration/{wf-build.js,wf-life.js,firstplay-resume.sh,firstplay-full.sh}`. The
+  `firstplay-*.sh` queues write to `test-output/early-growth/` and wait until no `chrome-headless` process exists.
+- Timings in this file are from a 4-core box with software rendering only; a GPU machine will differ.
 
 ### Commands
 ```
@@ -111,7 +127,10 @@ npm run build:portable && npm run verify:portable   # single-file portable build
 
 1. **One task = one spec** in `docs/design/tasks/<key>.md`: what is wrong (with evidence), goal, files owned
    (exclusive), work in order, rules, acceptance criteria, bars.
-2. Run through `tools/orchestration/wf-build.js` (Workflow tool) with
+2. Run through `tools/orchestration/wf-build.js` (the cloud session's Workflow tool — **the CLI may not have it**:
+   then run the same three stages by hand or with plain subagents, using the prompts in `wf-build.js` as the brief:
+   an implementer on the spec, then a fresh reviewer that runs the tests itself and tries to refute the report, then a
+   fix pass on confirmed blocker/major findings) with
    `{tasks:[{key, spec, model, effort, verifyModel, visual?, note?, startAt?, reviewPath?, skipImpl?}]}`:
    implement → independent adversarial verify (runs tests itself) → fix stage if a blocker/major finding. Engineers keep
    `docs/design/tasks/progress/<key>-<role>.md` current (the container restarted 11 times; a RESUME note in `note`
@@ -124,7 +143,8 @@ npm run build:portable && npm run verify:portable   # single-file portable build
    change is an **arm**: measured alone on all 15 cached hand-overs to winter (and the five long runs if it acts after
    year one's summer), against the current tree, before adoption. Defects of execution are fixed at the cause with a red
    test and do not need an arm, but are still re-measured on the 15.
-6. **The bars** (year one, 15 colonies): viable ≥ 13-14 of 15 and ≥ 2 of 3 per archetype; workers at winter (sum)
+6. **The bars** (year one, 15 colonies): viable ≥ 14 of 15 is the colony-life bar; since winter-sugar's close 2
+   (13 of 15) tasks accept ≥ 13 as "not worse" (integrator decision); and ≥ 2 of 3 per archetype; workers at winter (sum)
    ≥ baseline − 10. R19 growth checks (7), R22 spring ≥ 4/5, R34 year-two growth ≥ 1.0× in 4/5 and ≥ 1.5× in 3/5, R27
    carbohydrate at winter ≥ the winter need. The browser: `firstplay.mjs` to beat 25 with no stand-ins.
 7. Machine discipline: ≤ 2 life runs while a browser runs (3 otherwise); one browser at a time; never the whole
@@ -146,10 +166,16 @@ npm run build:portable && npm run verify:portable   # single-file portable build
 - **Year two:** five long runs: 114 workers at winter 2, R34 ≥ 1.0× in 4 of 5, R27 at winter 2 in 4 of 5.
 - **Playable build published** (private claude.ai artifact, Nov 27 build — *before* the early-growth fixes):
   https://claude.ai/artifact/UN4he4cpvfLj687nUN4BMF (slug `dd97a4c3-a304-4801-aa70-0302442d71e6`, version
-  `1795774354-453a`). Republishing needs the claude-artifacts tools (cloud session) — from the CLI, build
+  `1795774354-453a`; older versions named in STATUS, e.g. Nov 17's, are superseded). Republishing needs the claude-artifacts tools (cloud session) — from the CLI, build
   `dist-portable/` and host it however the user prefers.
 
 ### Not done / not met (most serious first)
+0. **Growth after days 2-3 is unchecked.** `app-seams-4-report.md` §8 item 1 reported "no growth in days 4 to 6 on
+   seeds 2 and 3" before its fix pass; the spec and §11 there restate it as the "days 2-3 at 8x" check that
+   early-growth fixed — believed to be the same failure, but nobody has watched the browser colony past beat 25. Also
+   open from that list: the first trail on seed 1 forms only through the player's forage marker (no scout found the
+   spill in 9000 ticks); a grass blade across the lens at beat 22 on seed 3 (`clearPose` ignores plants); and
+   `firstplay.mjs` still polls R14 as 4 hours from the hand-over (the headless kit holds the restated clock).
 1. **Species:** only Lasius plays. Carpenter (*Camponotus*, wood module), harvester (*Messor*, granary), leafcutter
    (*Atta*, fungus) were built Nov 16-17 and are not viable (reviews `reviews/species-{carpenter,harvester,leafcutter}.json`;
    STATUS "Nov 17 07:00" and "11:25"). `species-lasius-honeydew` (ranching depth) never started.
@@ -164,10 +190,11 @@ npm run build:portable && npm run verify:portable   # single-file portable build
 7. Visual: outdoor puddles (pale polygon at grazing angles, black at night), flood water edge-on pale band, outcome card
    picture small on deep cells, pale leaf litter at night (2.5× soil luminance), colony orders panel cut at 1280×720,
    "E Drink sugar" prompt with no sugar, "Stalled: No diggers free" shown for a dig plan that is only waiting its turn.
-8. Red tests known: `src/sim/nest/escapeDig` (last two dig targets at the shaft lip never opened), 
-   `src/sim/nest/flood/readersCost.verify` (two review requirements conflict), and `burst26.verify` (see §5).
-   Full list of red tests: none other known in the touched folders; the whole suite has not been run green in a long
-   time.
+8. Red tests known: `src/sim/nest/escapeDig.test.ts` / `escapeDigLong.verify.test.ts` (last two dig targets at the
+   shaft lip never opened), `src/sim/nest/flood/readersCost.verify.test.ts` (two review requirements conflict), and
+   `src/sim/ants/behaviours/nest/burst26.verify.test.ts` (see §5). Other pre-existing reds are named in STATUS (search
+   it for "red"; the Nov 15 full-suite baseline had 23 failures). **The whole-suite state is unknown**: it has not
+   been run in one piece for a long time.
 
 Per-task "still wrong" lists: `winter-sugar-report.md` §"What is still wrong", `app-seams-4-report.md` §8,
 `early-growth-report.md`.
@@ -198,22 +225,27 @@ Spec `docs/design/tasks/early-growth.md` (+ Integrator ruling 1 at its tail); pr
 from the hand-over saves (brood days 1/2/3: 10/18/19, 11/18/13, 11/16/14). The uninterrupted seed-1 title-to-25 run
 **passed on the earlier, broader version** of fix 2 (17:07); the rerun on the final tree was killed by the pause.
 Fresh 15-colony sweep: on the broader version 14 of 15 viable, all archetypes ≥ 2 of 3, 250 workers (bar 251);
-on the final tree (`sweep2`) the result is in §9 below if it finished before the push, otherwise unknown.
+on the final tree (`sweep2`, finished 18:16 UTC): **15 of 15 viable, every archetype 3 of 3, 256 workers at
+winter** (bar 251); R19 4 of 7 (table `docs/handoff/early-growth-sweep2-table.md`).
 
 **To close it (in order):**
-1. Carry out **Integrator ruling 1**: restate `src/sim/ants/behaviours/nest/burst26.verify.test.ts` to seeds 5-8,
-   mean ≤ 1250 ticks and each seed ≤ 1400 (it is currently red: seed 5 went 1100 → 1300 with fix 2; 14-seed mean
-   improved 1157 → 1136). Add a line citing the ruling and the per-seed values.
+1. Carry out **Integrator ruling 1** (not yet applied; the test still reads seeds 5 and 6 ≤ 1250): restate
+   `src/sim/ants/behaviours/nest/burst26.verify.test.ts` to seeds 5-8, mean ≤ 1250 ticks and each seed ≤ 1400 (it is
+   currently red: seed 5 went 1100 → 1300 with fix 2; 14-seed mean improved 1157 → 1136). Add a line citing the
+   ruling and the per-seed values. If any seed exceeds 1400, do not loosen further: trace it (who hauls, when) and
+   report. If the round-12 hygiene rule has a switch, show the test red with it off; otherwise cite the base numbers
+   (1450-2150).
 2. Run the remaining test folders: `src/sim/colony` (incl. `founding`), `src/sim/ants/behaviours/nest`,
    `src/sim/nest`, `src/sim/ants/actions`; `src/sim/ants/behaviours/outdoor/determinism.perf.test.ts`; `npm run typecheck`.
-3. Finish the fresh 15-run sweep on the final tree if §9 says it did not finish:
-   `tools/sim/freeze.sh frozen-earlygrowth2` then, from the frozen copy,
+3. The fresh 15-run sweep on the final tree is **done and met** (§5 results). Rerun it only if ruling 1 or the review
+   changes sim code: `tools/sim/freeze.sh <name>` then, from the frozen copy,
    `tools/sim/sweep-life.sh <abs out>/runs <abs out>/cache` and `python3 tools/sim/sweep-table.py <abs out>/runs`.
-   Bar: viable ≥ 13, ≥ 2 of 3 per archetype, workers at winter ≥ 251 (a miss of a few workers with viability met is
-   noise to report, not a reason to revert a defect fix).
+   Bar: viable ≥ 13, ≥ 2 of 3 per archetype, workers at winter ≥ 251.
 4. One uninterrupted seed-1 run: `FIRSTPLAY_SEED=00000001 node tools/harness/play.mjs --root . --query
    'test=1&quality=test' --script tests/e2e/firstplay.mjs --out test-output/early-growth/b-s1full-final
    --script-timeout 6000000` → must exit 0 with all beats.
+   The five long runs were not run: the report argues the fixes do not touch the colony after its first summer (they
+   act on brood put-down and a released queen at any age, so a reviewer may reasonably ask for them).
 5. Finish `early-growth-report.md` sections C (sweep table), E (tests), and the still-wrong list; independent review
    (Opus) of the diff since commit `6843e8b` (the tree before early-growth); save `reviews/early-growth.json`; STATUS.
 
@@ -274,6 +306,11 @@ on the final tree (`sweep2`) the result is in §9 below if it finished before th
 
 ---
 
-## 9. Last numbers at the moment of the push
+## 9. Last numbers at the moment of the push (2026-11-29 ~18:20 UTC)
 
-(Filled in below by the orchestrator at push time.)
+- `main` + this branch: early-growth's two fixes, small items B4/B5/B8/B9, tests; not yet ruling 1, not reviewed.
+- early-growth sweep2 (final tree, sim hash cad68966, fresh foundings): viable 15 of 15 (3 of 3 per archetype),
+  workers at winter 256, R19 4 of 7 (protein intake/need, first workers ≥ 9, no worker:lost fail as before).
+  Reference: winter-sugar close 2 = 13 of 15, 261; sweep1 (broad fix) = 14 of 15, 250.
+- Browser: growth check PASS on seeds 1/2/3 resumed (final tree); full seed-1 title-to-25 PASS on the broad version;
+  not yet rerun on the final tree.

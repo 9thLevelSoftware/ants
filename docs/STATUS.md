@@ -2033,3 +2033,5 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
   uninterrupted seed-1 run on the final tree was killed by the pause (it passed on the earlier version of fix 2).
 - Handoff on branch `handoff/2026-11-29` with a PR into `main`. Orchestration scripts copied from the cloud scratchpad
   to `tools/orchestration/`; browser hand-over saves to `docs/handoff/saves/`.
+- 18:16 UTC sweep2 (final early-growth tree, cad68966, fresh foundings) finished: **viable 15 of 15, 3 of 3 per
+  archetype, workers at winter 256** (bar 251); R19 4 of 7. Table `docs/handoff/early-growth-sweep2-table.md`.
