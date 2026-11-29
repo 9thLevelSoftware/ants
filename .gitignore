@@ -7,3 +7,4 @@ test-output
 *.log
 .DS_Store
 assets-src/raw
+__pycache__/

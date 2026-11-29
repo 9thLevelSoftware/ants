@@ -154,3 +154,8 @@ changes do not touch the colony after its first summer.
   `findRestingChamberImpl` (registry), port `findRestingChamber`; `buildSpill(sim, nest, opts?)` gained an optional
   `layerOrder` (tests); balance `CHAMBER_FLOOR_BELOW_BU`.
 - DEVIATIONS: D45 evidence amended (item 9). The two fixes are defects of execution, not deviations from the GDD.
+
+> Integrator note (2026-11-29 18:20 UTC, task paused before its close): sweep 2 on the final tree (frozen
+> `frozen-earlygrowth2`, sim hash cad68966, fresh foundings) finished: viable 15 of 15, every archetype 3 of 3,
+> workers at winter 256, R19 4 of 7. Table: `docs/handoff/early-growth-sweep2-table.md`. Still open: ruling 1
+> (burst26.verify), the remaining test folders, the uninterrupted seed-1 run on the final tree, the review.
