@@ -4,6 +4,9 @@
 // Measured (review probe, 10 workers, brood in the royal chamber): 16 items fall to the tolerance in 1050-1100 ticks
 // on the round's tree and in 1450-2150 on the base. This test pins the round's gain: 16 items, two seeds, at most
 // 1250 ticks. (Fails on the base tree, passes on the round's.)
+// Restated by Integrator ruling 1 (early-growth, Nov 29): seeds 5-8, mean <= 1250 and each seed <= 1400 (base tree 1450-2150).
+// Measured with the brood floor fix (findRestingChamber): seed 5 1300, 6 1100, 7 1100, 8 1000 (mean 1125).
+// Red with round 12's rule off (HAUL_BROOD_MAX_FRAC 0.2 and no nurse waste carrying): 1500, 6000, 2250, 2550.
 import { describe, expect, it } from 'vitest';
 import { BROOD_HAZARD, WASTE_BULK } from '@/sim/balance';
 import { spawnItem } from '@/sim/entities';
@@ -39,7 +42,12 @@ function clearTicks(n: number, seed: number): number {
 }
 
 describe('round 12 review: a pupation burst of 16 meconium items in the brood chamber', () => {
-  it('falls to the hygiene tolerance within 1250 ticks (seeds 5 and 6)', () => {
-    for (const seed of [5, 6]) expect(clearTicks(16, seed), `seed ${seed}`).toBeLessThanOrEqual(1250);
-  }, 600_000);
+  it('falls to the hygiene tolerance within 1250 ticks on average and 1400 at most (seeds 5-8)', () => {
+    const ticks = [5, 6, 7, 8].map((seed) => {
+      const t = clearTicks(16, seed);
+      expect(t, `seed ${seed}`).toBeLessThanOrEqual(1400);
+      return t;
+    });
+    expect(ticks.reduce((s, t) => s + t, 0) / ticks.length, 'mean').toBeLessThanOrEqual(1250);
+  }, 1_200_000);
 });
