@@ -1,8 +1,10 @@
 #!/bin/bash
 # early-growth: one uninterrupted firstplay run, title to beat 25, seed $1
 cd "$(dirname "$0")/../.." || exit 1
-# wait while another headless browser runs (pgrep on Linux, tasklist on Windows / Git Bash)
-busy() { if command -v pgrep >/dev/null; then pgrep -f chrome-headless >/dev/null; else tasklist 2>/dev/null | grep -qi chrome-headless; fi; }
+# wait while another headless browser runs (pgrep on Linux; on Windows another play.mjs harness, since other tools may run their own headless Chrome)
+busy() {
+  if command -v pgrep >/dev/null; then pgrep -f chrome-headless >/dev/null
+  else powershell -NoProfile -Command "@(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { \$_.CommandLine -like '*harness*play.mjs*' }).Count" | grep -qv '^0'; fi; }
 s=$1; o=test-output/early-growth/b-s${s}fullh
 mkdir -p $o
 while busy; do sleep 5; done
