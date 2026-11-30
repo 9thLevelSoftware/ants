@@ -45,7 +45,8 @@ it with the larder at its cap. On day 3 the larvae eat the store down (P 6-9 -> 
 on all three seeds; workers stay flat (no pupa ecloses within the two days).
 
 Also still wrong after the close: year two is 9 % below the base tree over 15 colonies (C); fix 2's floor rule also
-counts brood in narrow pits under a room as in the room (A, not settled); the browser runs are not reproducible (B, app
+counts brood in pits and passage mouths up to 2 BU under a room as in the room (decided and pinned at the review, E2;
+likely part of the year-two cost, C); the browser runs are not reproducible (B, app
 QA); `nest/architect/layout` misses its 50 ms bound on this machine on the base tree too (E); suburban-garden #1's
 queen lays nothing in year two on every tree (C).
 
@@ -96,7 +97,8 @@ winter (175 in the nursery, 8 in the royal chamber; 115 eggs, 68 pupae; 0.5-1.5 
 on playground-park #3 (38 nursery, 33 royal). Of these points, 34 % (kd #3) and 59 % (pp #3) have under two of four
 sides open one voxel away at their own height - a pit or the mouth of a passage leading down out of the room rather
 than a wide sagging floor; the rest lie on open floor. Whether brood resting in such a pit counts as in the room above
-is not settled by the probe (no tunnel records exist to test against); not changed, named for the review. This is how
+was decided at the review (E2): it does, within 2 BU under the record and open above (pinned in `floorBelow.test.ts`);
+chamber occupancy now counts it there too. This is how
 the fix moves year one and two in the sweeps (C).
 
 ## B. Browser runs (item 3: growth check, assertion unchanged)
@@ -178,20 +180,25 @@ after day 2, after day 3:
 (`samples/r2-2/22-day-3-8x.png`) shows brood 0 eggs / 10 larvae / 0 pupae, P 1.5, "Protein stores low 0.3 days left",
 "Brood growth has stalled: protein" x13 - the queen laid nothing on day 3: the R4 / R32b protein laying gate (the
 still-wrong item below), not a defect. A passing seed-2 sample (`r2-3`) at the same moment: brood 2 / 9 / 5, P 1.5,
-"stalled: nurses". Seed 2 is the colony nearest that edge. Pictures looked at: `r2-2` and `r2-3` day 3, `f1-3` day 2
+"stalled: nurses". Seed 2 is the colony nearest that edge. Both seed-2 failures on this machine (`r2-2` and the stray pass) entered day 2 at C 10.09,
+as did one of the three runs that started there and passed; all seven seed-2 runs that entered day 2 at C 10.01-10.02
+passed. The split happens between the trail check and day 2 (beats 14-20), a place for app QA to look. With n = 3 per
+seed, 9 of 9 on the closing tree against 8 of 9 before is no evidence that the closing tree is better. Pictures looked at: `r2-2` and `r2-3` day 3, `f1-3` day 2
 (17 eggs) and day 3 (brood 2 / 7 / 8, "Protein stores low").
 
 Not counted, listed for the record: a first pass on this machine with the script before the beat-16 commit (resumed
 seeds 1, 2, 3 pass: brood 10/19/17, 11/17/15, 11/15/15); a stray second pass of an old run queue that a task stop did
 not kill (seed 1 pass, seed 2 **fail** 11/17/10, seed 3 killed); the first uninterrupted run, which **failed at beat 16**
-(below) and its debug rerun (same failure, same numbers to 16 digits: the founding path up to beat 16 repeated twice).
+(below) and its debug rerun (same failure, same numbers to 16 digits: the founding path up to beat 16 repeated twice);
+two seed-2 diagnosis runs from the hand-over save (`v-s2`: the narrowed steering edit, pass 11/17/16; `v-s2head`: the
+script before any edit, pass 11/17/17), which showed the resumed path diverging before the edited code runs.
 
 **Beat 16 (script defect, fixed; assertion unchanged).** In that run the worker stood 1 mm off the royal chamber's
 centre but 17 mm above its roof (y 3.5 against a chamber spanning -18.5 to -8.5); the walk-down stopped on the
 horizontal distance alone, all 40 unloads were refused (`unload-crop:not-allowed-here`) and the beat's assertion
 fired. `tests/e2e/firstplay.mjs` now keeps steering down once an unload above the room was refused (runs that unload at
-once keep their path). The edit is verified on runs that reach beat 16 normally; the 11-worker founding that produced the
-failure did not recur in the three later full runs, so the fixed path itself has not been seen again.
+once keep their path). The edit was first verified only on runs that reach beat 16 normally (the 11-worker founding did not recur in
+the three full runs of this set); on the closing tree `samples2/f1-1` reproduced the failing state and passed (above).
 
 Screenshots looked at: `b-s2f/22-day-3-8x.png` (HUD brood 1 / 10 / 2, "Protein stores low", "Brood growth has
 stalled: protein"), `b-s1g/22-day-3-8x.png` (brood 2 / 7 / 7), `b-s1full/21-day-2-8x.png` (17 eggs).
@@ -289,17 +296,19 @@ Also seen, not from this task: suburban-garden #1's queen (alive) lays no egg in
 
 ## E. Tests, typecheck
 
-Closing tree (commit "early-growth close: flood in-layer order off by default"), on the user's machine, folder by
-folder (`test-output/early-growth/tests-close/`):
+Closing tree after the review fix pass (commit `a156454` "early-growth review fixes"), on the user's machine, folder by
+folder (first pass on `8888548`: `test-output/early-growth/tests-close/`):
 
 - `npm run typecheck`: clean. (On a case-insensitive disk it first failed: `HudRoot`'s `./FocusLine` resolved to
   `focusLine.ts` - TS1149 / TS2305, and a Windows dev build would have had no focus line component. Fixed by renaming
   the logic module `src/ui/hud/focusLineClock.ts`; `src/ui/hud` 18 files / 114 tests green.)
-- `src/sim/colony` 93 files / 387 tests green (5 files skipped: long sweeps); `src/sim/ants/behaviours/nest` 43 / 88
-  green; `src/sim/ants/actions` 13 / 89 green; `ants/behaviours/outdoor/determinism.perf` green.
-- `src/sim/nest` 66 / 338 green, 3 red, all known: `nest/escapeDig` (10a), `nest/flood/readersCost.verify` (10b),
-  `nest/architect/layout` (perf bound: 400 workers in 72 ms against 50 on an idle machine, and 69 ms on the base tree
-  `6843e8b` on the same machine - not from this task; the bound was set on another machine).
+- `src/sim/colony` 93 files / 387 tests green (5 files skipped: long sweeps); `src/sim/ants/behaviours/nest` 44 / 90
+  green (incl. the new `broodFloorPutDown.test.ts`); `src/sim/ants/actions` 13 / 89 green;
+  `ants/behaviours/outdoor/determinism.perf` green.
+- `src/sim/nest` 67 files / 340 tests green, 2 red, both known: `nest/escapeDig` (10a), `nest/flood/readersCost.verify`
+  (10b). `nest/architect/layout` (perf bound 50 ms for 400 workers) is **intermittent** on this machine: 72 ms on
+  `8888548` and 69 ms on the base tree `6843e8b` (both idle), green in the reviewer's run and on `a156454` - a timing
+  bound near this machine's speed, not from this task.
 - `ants/behaviours/nest/burst26.verify`: restated by Integrator ruling 1 (seeds 5-8, mean <= 1250, each <= 1400).
   Measured: 1300, 1100, 1100, 1000 (mean 1125), green. With round 12's rule off (`HAUL_BROOD_MAX_FRAC` 0.2 and no
   nurse waste carrying, scratch edit): 1500, 6000, 2250, 2550 - red, so the pin still detects the round's gain.
@@ -331,10 +340,14 @@ Review (independent, adversarial; `reviews/early-growth.json`): **fail**, 4 majo
    integrator (tests/e2e is the app owner's file: the edit adds walking only after a refused unload above the room and
    changes no assertion; its path was exercised on the closing tree by \`samples2/f1-1\`, in the failing run's state, and
    passed - B); item 8 listed as
-   not delivered (D); runs in this close used up to 7 life runs at once plus one browser (32-core machine, 32 GB; results
-   are bit-identical whatever the parallelism, HANDOFF's "3 at a time" was for the 4-core cloud box); worktrees removed
-   after use; the R14 cold-bound test (`FOUNDRESS_LONG=1 playerOpening.long.test.ts`) run: 4 of 4 green (12 min); the
-   burst26 rule-off numbers come from a scratch edit, not kept.
+   not delivered (D); runs in this close used up to 15 life runs at once (the three switch-off arms) and 14-16 at other times, plus one
+   browser (32-core machine, 32 GB; headless results are bit-identical whatever the parallelism; HANDOFF's "3 at a time"
+   was for the 4-core cloud box; browser samples ran beside them, which adds to their timing variation); worktrees
+   removed after use; the R14 cold-bound test (`FOUNDRESS_LONG=1 playerOpening.long.test.ts`) run: 4 of 4 green (12 min); the
+   burst26 rule-off numbers come from a scratch edit, not kept. `outdoor/determinism.perf` rerun on the fix commit:
+   green. Cost of the occupancy fallback: in the long runs the `nest` system's mean ms per tick rose 23-28 % while the
+   other systems rose 12-25 % (the two sets ran under different machine load); against locomotion in the same run the
+   `nest` share rose 3-8 % - small, within this comparison's noise.
 
 ## F. Contracts and DEVIATIONS
 

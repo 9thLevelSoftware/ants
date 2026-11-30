@@ -90,7 +90,8 @@
    "Probe logs re-derived (183/1821, 71/2694; latVox-0 shares 34 % / 59 %).",
    "Diff read: determinism rules kept, no new saved state, contracts additive, tunable in balance/nest.ts, no stale focusLine importers. DEVIATIONS D45 amendment present.",
    "Not verified: cloud sweep1/sweep2 numbers; burst26 per-seed and rule-off values; the R14 long test; outdoor/determinism.perf; the Windows harness kill path; section A headless table."
-  ]
+  ],
+  "note": "Condensed from the reviewer's final message (the subagent's transcript file was empty); findings, evidence and fixes kept as written, wording shortened."
  },
  "fixReport": {
   "summary": "All four majors and the minors addressed (report section E2). 1: broodFloorPutDown.test.ts through the real ports (red with placeBrood on findChamberAt). 2: closing-tree browser samples with day checkpoints: resumed 9 of 9, uninterrupted 2 of 2; f1-1 reached beat 16 in the failing run's exact state and passed. 3: C restated - on the closing tree the year-two drop (114 -> 98 on five, 324 -> 295 over 15) is fix 2's alone, kept and owned, follow-up named. 4: updateOccupancy falls back to the resting rule (red test before); sloped passage mouth decided and pinned in floorBelow.test.ts; re-measured: sweep rows identical (15 of 15, 258), all 15 long-run final hashes at day 40 equal to before - behaviour-neutral. Minors: k of n over every run; integrator accepts the beat-16 edit; item 8 listed as not delivered with owner; worktrees removed, parallel count noted; FOUNDRESS_LONG R14 test run (4 of 4 green).",

@@ -2056,5 +2056,5 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
   rule (behaviour-neutral on all 15 long runs), sloped passage mouth decided, closing-tree browser runs, report restated.
   `reviews/early-growth.json`, report `early-growth-report.md` (E2).
 - New / still open: suburban-garden #1's queen lays nothing in year two on every tree (base too); nest/architect/layout
-  perf bound missed on this machine on the base tree too; escapeDig and readersCost.verify reds unchanged.
+  perf bound intermittent on this machine (fails on the base tree too); escapeDig and readersCost.verify reds unchanged.
 - Next (HANDOFF §6): app QA.

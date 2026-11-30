@@ -101,3 +101,18 @@ ticks **and** every seed at most 1400 ticks (below the base tree's fastest 1450)
 citing this ruling and the measured values per seed with the fix. If any seed exceeds 1400, do not loosen further:
 report the seed's trace (who hauls, when) in the progress file instead. If the test file has a way to switch the
 round-12 rule off (haul cap / idle nurses carrying waste), show it red that way; otherwise cite the base numbers.
+
+
+## Integrator ruling 2 (2026-11-30 ~01:00 UTC, CLI close) - closing decisions
+1. **Item 8 off by default.** The flood order inside a layer changes which samples read as wet and moved the colony
+   (five long runs: R34 3 of 5 with it and fix 2, 4 of 5 without). The spec made it conditional on changing no flood:
+   it stays behind `buildSpill(..., { layerOrder: true })` and is listed as not delivered (owner: a visual pass).
+2. **Fix 2 kept with its cost.** On the closing tree it is the only headless change from the base and costs year two
+   about 9 % of workers at the second winter (324 -> 295 over 15 colonies; 114 -> 98 on the five), with every bar met.
+   A defect fix is kept unless it causes a missed bar; the cost is owned in the report with a named follow-up.
+3. **Passage mouths.** Brood put down on the floor of a pit or passage mouth within `CHAMBER_FLOOR_BELOW_BU` under a
+   room, inside its footprint and open above, rests in that room; occupancy counts it there too.
+4. **Browser bar as k of n.** Browser runs are not reproducible run to run (wall-clock tick budgets); the growth check
+   is reported as k of n over a fixed sample set, every run listed, no retry and no assertion change.
+5. **Beat-16 steering edit accepted** (tests/e2e/firstplay.mjs): it adds walking only after a refused unload above the
+   room; the assertion is unchanged.
