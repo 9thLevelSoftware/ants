@@ -143,6 +143,21 @@ export class GameSession {
     return this.views.focusPoint(out);
   }
 
+  /**
+   * The locomotion LOD observer under the deterministic test clock (?fixedTicks=1, app-qa): the possessed or followed
+   * ant's position in the simulation now, not the camera's follow target, which is only refreshed when a frame is
+   * drawn (so how many frames the browser drew between two scripted steps changed the colony: two runs of one script
+   * from one save diverged). The colony view and the free observer read their rigs (ViewDirector.rigFocus), not the blended camera.
+   */
+  simFocus(out: Vec3 = vec3()): Vec3 {
+    if (this.view === 'possess' || (this.view === 'observer' && this.followId >= 0)) {
+      const id = this.view === 'possess' ? this.possessedId : this.followId;
+      const a = id >= 0 ? this.sim.stores.ants.get(id) : undefined;
+      if (a) { out.x = a.pos.x; out.y = a.pos.y; out.z = a.pos.z; return out; }
+    }
+    return this.views.rigFocus(out);
+  }
+
   setView(view: ViewId, instant = false): void {
     const id = view === 'possess' ? this.possessedId : this.followId;
     const a = id >= 0 ? this.sim.stores.ants.get(id) : undefined;

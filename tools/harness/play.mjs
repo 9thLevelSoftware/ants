@@ -20,6 +20,15 @@
  *        [--channel chromium]  use full Chromium ("new headless") instead of the headless shell
  *        [--dpr 1]             device scale factor (default 1)
  *        [--verbose]           echo page console output to stderr
+ *        [--real-clock]        keep the wall-clock game loop: without it a query with test=1 gets fixedTicks=1
+ *        [--gpu]               the machine's GPU instead of SwiftShader (information runs, e.g. frame time; the default flags are unchanged)
+ *
+ * DETERMINISTIC CLOCK (app-qa)
+ *   A query with test=1 is run with fixedTicks=1 unless it names fixedTicks itself or --real-clock is given: every
+ *   frame counts as 1/60 s whatever the wall clock says, real-time ticking (__game.realtime(true)) runs the speed's
+ *   nominal ticks per frame with no budget, and the locomotion LOD observer follows the possessed / followed ant's
+ *   simulated position rather than the last drawn camera. The same script from the same save then gives the same game,
+ *   tick for tick (src/game/Game.ts, GameOptions.fixedTicks).
  *
  * SERVER MODES
  *   default   Vite dev server created programmatically for --root (TypeScript / TSX / bare
@@ -68,6 +77,12 @@ export const CHROMIUM_ARGS = [
   '--disable-renderer-backgrounding',
   '--disable-backgrounding-occluded-windows',
   '--disable-dev-shm-usage',
+];
+
+/** --gpu (app-qa item 10, information only): hardware WebGL through ANGLE's default back end; the timer flags as above. */
+export const GPU_ARGS = [
+  '--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=default', '--enable-webgl',
+  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-dev-shm-usage',
 ];
 
 const MIME = {
@@ -169,6 +184,13 @@ function killDescendants() {
   for (const pid of walk(process.pid)) { try { process.kill(pid, 'SIGKILL'); } catch { /* gone */ } }
 }
 
+/** test=1 queries get the deterministic test clock (fixedTicks=1) unless they set fixedTicks or the caller opts out. */
+export function withFixedTicks(query, realClock = false) {
+  const q = new URLSearchParams(query);
+  if (realClock || q.get('test') !== '1' || q.has('fixedTicks')) return query;
+  return query ? `${query}&fixedTicks=1` : 'fixedTicks=1';
+}
+
 async function main() {
   const { values: a } = parseArgs({
     options: {
@@ -178,6 +200,7 @@ async function main() {
       mount: { type: 'string' }, 'no-ready': { type: 'boolean', default: false },
       'script-timeout': { type: 'string', default: '300000' }, ignore: { type: 'string', multiple: true },
       channel: { type: 'string' }, dpr: { type: 'string', default: '1' }, verbose: { type: 'boolean', default: false },
+      'real-clock': { type: 'boolean', default: false }, gpu: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
   });
@@ -250,7 +273,7 @@ async function main() {
     if (!fs.existsSync(root)) throw new Error(`--root not found: ${root}`);
     srv = a.static ? await startStaticServer(root, a.mount) : await startViteServer(root);
     timings.serverMs = Date.now() - t;
-    const query = (a.query || '').replace(/^\?/, '');
+    const query = withFixedTicks((a.query || '').replace(/^\?/, ''), a['real-clock']);
     const url = srv.url + (query ? '?' + query : '');
     say(`[harness] serving ${root} at ${srv.url}`);
 
@@ -258,7 +281,7 @@ async function main() {
     t = Date.now();
     const { chromium } = resolvePlaywright();
     browser = await chromium.launch({
-      args: CHROMIUM_ARGS, channel: a.channel, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
+      args: a.gpu ? GPU_ARGS : CHROMIUM_ARGS, channel: a.channel, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
     });
     const context = await browser.newContext({
       viewport: { width: Number(a.width), height: Number(a.height) },

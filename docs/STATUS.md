@@ -2058,3 +2058,22 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
 - New / still open: suburban-garden #1's queen lays nothing in year two on every tree (base too); nest/architect/layout
   perf bound intermittent on this machine (fails on the base tree too); escapeDig and readersCost.verify reds unchanged.
 - Next (HANDOFF §6): app QA.
+
+
+### Nov 30 ~07:15 UTC — app-qa done (branch `app-qa`, PR open)
+- **Browser runs are now reproducible for tests**: `test=1` gets a fixed-step clock by default (`--real-clock` to opt
+  out). Causes found: LOD focus read from the camera (updated per drawn frame), a wall-clock lineage id in the state, a
+  key-press / step race in firstplay. Two runs from one save give identical checks and save hashes (verified by the
+  reviewer). Players' tick and time-lapse schedules pinned unchanged.
+- All item-9 runs pass: firstplay title to 25 on seeds 1-3, resumed on seeds 1-3; panels / stage1a / hud strict; controls,
+  views, save, lifecycle. Baseline failures were scripts run without their autostart query, panels' obsolete stand-ins,
+  lifecycle writing steering into the sim.
+- Fixed: "Waiting for diggers" label; colony-orders "More below" cue (panel cannot fit at 1280 x 720); night leaf litter
+  (the pale leaf was moon specular; lit / unlit leaves now 0.65-1.08 x the soil); outcome card on seed 2.
+- Not fixed (owners in `app-qa-report.md`): "Drink sugar" prompt through the soil (sim prompt targeting); outcome card
+  seeds 1 and 3; water items 6a-c; beat-22 grass stem on seed 3; e2e scripts that wait in wall time not yet checked under
+  the fixed clock.
+- First GPU numbers (RTX 4070 Laptop, ANGLE D3D11): 8.6 / 10.0 / 11.5 ms median at low / medium / high, 83 / 121 / 131
+  draw calls - for the perf task.
+- Review: pass-with-minor (1 major: night leaves turned to black holes) -> fix pass done. `reviews/app-qa.json`.
+- Next (HANDOFF §6): republish the build, then species viability.

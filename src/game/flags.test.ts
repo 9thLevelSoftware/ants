@@ -21,6 +21,12 @@ describe('URL flags (architecture §5)', () => {
     expect(parseGameFlags('?autostart=1&species=messor-barbarus&seed=3').newGame).toEqual({ seed: 3 });
   });
 
+  it('fixedTicks=1 (the deterministic test clock) is read only in test mode', () => {
+    expect(parseGameFlags('?test=1&fixedTicks=1').fixedTicks).toBe(true);
+    expect(parseGameFlags('?fixedTicks=1').fixedTicks).toBe(false);
+    expect(parseGameFlags('?test=1').fixedTicks).toBe(false);
+  });
+
   it('defaults without flags', () => {
     expect(parseGameFlags('')).toMatchObject({ test: false, autostart: false, quality: 'auto', post: null, newGame: {} });
   });

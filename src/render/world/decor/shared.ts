@@ -30,6 +30,11 @@ export interface DecorUniforms {
   uDew: Uniform<number>;
   /** Thin-foliage transmission gain. */
   uTransl: Uniform<number>;
+  /** Draped leaf night term (DECOR_LEAF.night): x night weight, y share of the albedo's log contrast removed, z / w luminance pivot
+   *  of fresh / dry leaves. All zero by day. */
+  uDcNight: Uniform<Vector4>;
+  /** Draped leaf specular factor: 1 by day, DECOR_LEAF.night.specKeep at full night. */
+  uDcNightSpec: Uniform<number>;
   /** Wind direction in XZ (copied from the world uniforms, or set directly without a world renderer). */
   uWindDir: Uniform<Vector2>;
 }
@@ -75,6 +80,8 @@ export function createDecorShared(world: WorldUniforms): DecorShared {
       uGrEye: new Uniform(new Vector2(8, 20)),
       uDew: new Uniform(0),
       uTransl: new Uniform(1),
+      uDcNight: new Uniform(new Vector4(0, 0, 0, 0)),
+      uDcNightSpec: new Uniform(1),
       uWindDir: new Uniform(new Vector2(0.8, -0.6)),
     },
   };

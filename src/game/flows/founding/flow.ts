@@ -17,6 +17,7 @@ import { FSHOT_CARD_FILL, FSHOT_CARD_LIFT, FSHOT_FILL, type FoundingShotSubject 
 import { buildFoundingUi, type FlowFlags } from './flowView';
 import { foundingShotSubject } from './shotSubject';
 import { LapseRunner } from './lapseRunner';
+import { FIXED_LAPSE_SKIP_TICKS } from '../../config/loop';
 
 /** Real-time budget of the lapse per frame while watching / skipping, ms (GDD 06 §4.3 SIM_FRAME_BUDGET_MS = 10). */
 const WATCH_BUDGET_MS = 10;
@@ -37,7 +38,7 @@ export interface FoundingHost {
   readonly session: GameSession | null;
   readonly realtime: boolean;
   readonly mode: GameMode;
-  readonly opts: { testMode: boolean };
+  readonly opts: { testMode: boolean; fixedTicks?: boolean };
   readonly settings: { get(): { camera: { reducedMotion: boolean } } };
   command(cmd: Command): unknown;
   possess(target: number | PossessRole): unknown;
@@ -130,6 +131,7 @@ export class FoundingFlow implements FoundingActions {
       ran = this.runner.frame(session.driver, dt, {
         spanGd: span, skipping, budgetMs: skipping ? SKIP_BUDGET_MS : WATCH_BUDGET_MS, now: () => performance.now(),
         running: () => this.phase() === 'timelapse',
+        ...(this.host.opts.fixedTicks ? { fixedSkipTicks: FIXED_LAPSE_SKIP_TICKS } : {}),
       });
       if (ran > 0) this.host.afterStep(session, ran);
     } else if (this.flags.outcomeOpen && this.flags.skipping && this.host.realtime) {

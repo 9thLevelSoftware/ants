@@ -207,7 +207,7 @@ The panel for the ant you control shows what it is and what it is doing.
 
 ## 5. Colony orders (the queen's priorities)
 
-`I` opens **Colony orders**. The ants still choose for themselves; the orders shift how many go where. The panel has five sections (`src/ui/panels/directives/`):
+`I` opens **Colony orders**. The ants still choose for themselves; the orders shift how many go where. The panel has five sections (`src/ui/panels/directives/`). In a small window (1280 x 720) or at a large UI scale the panel is taller than the screen and scrolls; while part of it lies below the bottom edge, **More below** shows there (click it, or scroll, to reach the Defend slider and the sections under it):
 
 - **Workforce.** Sliders for four groups: Forage (scouting, foraging, tending aphids), Nurse (feeding and warming brood, attending the queen, storing food), Dig (excavating and hauling soil) and Defend (guarding entrances, patrolling). "Auto" lets the colony set targets from need; moving a slider turns Auto off; the lock button fixes one group. With fewer than four workers the panel says the priorities hardly matter.
 - **Brood production.** Workers only, Balanced or Raise alates (winged queens and males), with a setting for what to do when alates are ready: release when ready, ask first, or hold. The Raise alates choices are greyed, with the reason, when the colony cannot raise them yet.
@@ -697,7 +697,7 @@ In colony view, the Dig marker opens the planner.
 3. Rotate the ghost with `Q` and `E` in steps of 15 degrees, and change its size with Shift and the wheel (Small, Medium or Large; for the black garden ant, 8, 12 or 16 body lengths on the long axis). For a tunnel, click the start and the end.
 4. Click to place it.
 
-A valid ghost is drawn with a dashed outline and an invalid one is cross-hatched, with the reason beside it. Reasons include "Concrete or stone cannot be dug", "Too wide a ceiling for this soil", "Leaves too thin a wall", "Would break into a neighbouring nest" and "Too deep or too far from the nest". Plans are shown in the dig-plans overlay with their status: proposed (by the architect), queued, active, stalled (with the reason), complete, paused or cancelled. Select a plan and press `Delete`<!--key:cv-delete--> to cancel it.
+A valid ghost is drawn with a dashed outline and an invalid one is cross-hatched, with the reason beside it. Reasons include "Concrete or stone cannot be dug", "Too wide a ceiling for this soil", "Leaves too thin a wall", "Would break into a neighbouring nest" and "Too deep or too far from the nest". Plans are shown in the dig-plans overlay with their status: proposed (by the architect), queued, active, stalled (with the reason), complete, paused or cancelled. The diggers work on one plan at a time: a plan whose turn has not come while another plan of the colony is being dug shows **Waiting for diggers** (drawn like a queued plan), and only when no plan is being dug does a plan without diggers show as stalled, "No diggers free" (raise Dig in Colony orders). Select a plan and press `Delete`<!--key:cv-delete--> to cancel it.
 
 The nest architect proposes and digs rooms and tunnels itself when it is on: Auto digs without asking, Suggest is greyed in this build (section 5), and Off leaves digging to you.
 

@@ -221,6 +221,7 @@
 .ov-plans li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s-3); }
 .ov-plan-status { font-weight: 600; }
 .ov-plan-reason { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s-2); font-size: var(--t-caption); color: var(--c-status-warn); }
+.ov-plan-reason.ov-plan-wait { color: inherit; opacity: 0.8; }
 
 :root[data-layout="compact"] .pn-palette, :root[data-layout="compact"] .pn-tool-options { left: 1rem; right: 1rem; width: auto; top: 5rem; }
 :root[data-layout="compact"] .pn-tool-options { top: 8.5rem; }

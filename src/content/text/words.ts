@@ -313,3 +313,12 @@ export const SITE_QUALITY_WORD: Record<SiteWord, string> = { poor: 'Poor', fair:
  * GDD 08 5.2): why she cannot hand over her load, and what lets her. The alert of the same kind ("Stores are full") follows after a while.
  */
 export const STORES_FULL_NOTE = 'Stores full - dig a food chamber';
+
+/**
+ * A dig plan whose turn has not come (app-qa item 3a): the colony's diggers work one plan at a time, so while another plan is being dug
+ * this one waits; "Stalled" (with its reason) is left for a plan when no plan of the colony is being dug.
+ */
+export const PLAN_WAITING_WORD = 'Waiting';
+export const PLAN_WAITING_REASON = 'Waiting for diggers';
+/** The cue at the bottom edge of a drawer whose body is taller than the window (app-qa item 4). */
+export const DRAWER_MORE_BELOW = 'More below';

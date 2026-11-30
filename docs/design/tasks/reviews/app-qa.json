@@ -1,0 +1,73 @@
+{
+ "implReport": {
+  "summary": "app-qa implementation (see app-qa-report.md): deterministic test clock (real causes: camera-dependent LOD focus, wall-clock lineage id, key-press frame race; fixedTicks harness default), baseline triage (scripts run without their autostart query; panels stand-ins removed), waiting-for-diggers label, colony-orders \"More below\" cue, outcome card partial, night leaf, lifecycle steering, all item-9 runs passing, first GPU frame times."
+ },
+ "review": {
+  "verdict": "pass-with-minor",
+  "note": "Condensed from the reviewer's final message.",
+  "findings": [
+   {
+    "severity": "major",
+    "where": "src/render/world/decor/tuning.ts nightAlbedo",
+    "claim": "night leaf litter fixed",
+    "evidence": "lit leaf gone but unlit leaves black holes (0.24 x soil at 02:00); test only arithmetic on constants",
+    "fix": "fix lighting so lit and unlit leaves stay >= 0.5 x soil; extend test"
+   },
+   {
+    "severity": "minor",
+    "where": "report §5",
+    "claim": "seed 3 card clean",
+    "evidence": "pale cut piece at left edge (card2/s3/12b); seed 1 cell cut at top",
+    "fix": "report as unfinished"
+   },
+   {
+    "severity": "minor",
+    "where": "report §8 / triage table",
+    "claim": "clearPose used by all item-9 runs; item 8 fixed",
+    "evidence": "most runs predate the final clearPose; f3-pose still shows the stem",
+    "fix": "correct the report"
+   },
+   {
+    "severity": "minor",
+    "where": "src/game/flows/epitaph/lifecycle.ts",
+    "claim": "every fix has a red test",
+    "evidence": "lineage-id fix has none",
+    "fix": "add test"
+   },
+   {
+    "severity": "minor",
+    "where": "tools/harness/play.mjs fixedTicks default",
+    "claim": "all e2e scripts use it",
+    "evidence": "wall-time scripts not run under it",
+    "fix": "run them or list as --real-clock"
+   },
+   {
+    "severity": "minor",
+    "where": "tests/e2e/panels.mjs",
+    "claim": "alert raised as a colony crowds it",
+    "evidence": "crowding staged with spawn cheat",
+    "fix": "wording"
+   },
+   {
+    "severity": "minor",
+    "where": "src/ui/overlays/catalogue.ts",
+    "claim": "hygiene",
+    "evidence": "import on last line",
+    "fix": "move to top"
+   },
+   {
+    "severity": "minor",
+    "where": "report §10 GPU",
+    "claim": "numbers from the RTX 4070",
+    "evidence": "renderer string not logged",
+    "fix": "log WEBGL_debug_renderer_info"
+   }
+  ],
+  "checked": [
+   "typecheck; touched folders green; red-without-fix per test except lineage id; default player path read in code and pinned schedule tests run against c99eb1d sources; proof reproduced: two resumed seed-2 runs identical to each other and to the engineer's r2-a (save hash e4496436); pictures opened for items 4, 5, 7, 8 and runs f2/f3"
+  ]
+ },
+ "fixReport": {
+  "summary": "Night leaves: the pale \"lit\" leaf was the moon's specular sheen; at night the leaf specular is cut and albedo luminance pulled toward a target with 10 % contrast kept (night albedo fresh 0.21 / dry 0.18); measured lit / unlit leaf vs soil: 22:00 1.08 / 1.04, 02:00 0.65 / 0.84 (before 2.16 / 0.40, 2.25 / 0.14); day frame unchanged; nightLeaf.test holds measured values (red on first-pass numbers). Lineage-id test added (red without). catalogue import moved. READMEs list wall-time scripts as --real-clock until checked. Report corrected (card seeds 1/3 unfinished, item 8 not fixed, clearPose runs named, panels spawn cheat, GPU name now logged: RTX 4070 Laptop via ANGLE D3D11)."
+ }
+}

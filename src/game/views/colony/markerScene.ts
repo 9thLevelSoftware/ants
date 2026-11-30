@@ -13,6 +13,7 @@ import type { PickTarget } from '../picking/entityPick';
 import type { PlanPreview } from './digPlanner';
 import { chamberOverlay } from './chamberOverlay';
 import { playerNest } from './digPlanner';
+import { waitingForDiggers } from '@/ui/overlays/catalogue';
 
 export interface MarkerSceneInput {
   sim: Sim;
@@ -91,8 +92,10 @@ export function buildMarkerScene(p: MarkerSceneInput): MarkerSceneDesc {
   }
   if (p.colony || p.plans) {
     const nest = playerNest(sim);
-    for (const plan of nest?.digPlans ?? []) {
-      const style = PLAN_STYLE[plan.status];
+    const plans = nest?.digPlans ?? [];
+    for (const plan of plans) {
+      // a plan waiting its turn (the diggers are on another plan) is drawn as queued, not as stalled (app-qa item 3a)
+      const style = PLAN_STYLE[waitingForDiggers(plan, plans) ? 'queued' : plan.status];
       if (!style) continue;
       const g = planCache(sim, nest!, plan)?.geometry;
       if (!g) continue;

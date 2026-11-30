@@ -18,7 +18,8 @@ import { WORLDGEN_MAX_ATTEMPTS } from '@/worldgen/tuning/pipeline';
 import { calendarTick, dayOf, TICKS_PER_DAY } from '@/sim/time';
 import type { Vec3 } from '@/core';
 import type { GameFacade, NewGameResult, SaveResult, SaveSlotInfo, UiLoading, UiSnapshot } from '@/ui/api';
-import { TEST_CAMERA_SETTLE_DT, TEST_CAMERA_SETTLE_S, TICK_SECONDS, UI_REFRESH_HZ } from './config/loop';
+import { parseGameFlags } from './flags';
+import { FIXED_FRAME_DT_S, TEST_CAMERA_SETTLE_DT, TEST_CAMERA_SETTLE_S, TICK_SECONDS, UI_REFRESH_HZ } from './config/loop';
 import { handleGlobalInput, handlePhotoInput, type GlobalControls } from './globalInput';
 import { applyIntent } from './intent/applyIntent';
 import { newPossessionInputResult } from './intent/possessionInput';
@@ -57,6 +58,12 @@ export interface GameOptions {
   post: boolean | null;
   /** Use debug renderers in every slot. */
   forceDebugRender: boolean;
+  /**
+   * ?test=1&fixedTicks=1 (app-qa): the deterministic test clock. Every frame counts as FIXED_FRAME_DT_S whatever the
+   * wall clock says; real-time ticking (__game.realtime(true)) runs the speed's nominal ticks per frame with no budget
+   * and no catch-up, and the founding time-lapse a fixed number per frame. Off (absent) in players' builds.
+   */
+  fixedTicks?: boolean;
   /** Receives every UI snapshot. */
   onSnapshot: (s: UiSnapshot) => void;
 }
@@ -166,6 +173,8 @@ export class Game implements GameFacade, GlobalControls, ViewSwitchHost {
 
   constructor(readonly opts: GameOptions) {
     this.realtime = !opts.testMode;
+    // the deterministic test clock is a URL option of test mode (?test=1&fixedTicks=1); main.ts does not pass it
+    if (opts.fixedTicks === undefined) opts.fixedTicks = opts.testMode && typeof location !== 'undefined' && parseGameFlags(location.search).fixedTicks;
     this.assets = createBrowserAssetLoader();
     this.audio = createGameAudio({ assets: this.assets, settings: this.settings, testMode: opts.testMode });
     this.ready = new Promise<void>((r) => { this.resolveReady = r; });
@@ -305,7 +314,7 @@ export class Game implements GameFacade, GlobalControls, ViewSwitchHost {
   private startPlaying(sim: Sim, possessQueen: boolean): void {
     const session = new GameSession(sim, this.settings.get().camera);
     this.lodObserver.reset();
-    const focus = (out: Vec3) => session.focus(out);
+    const focus = this.opts.fixedTicks ? (out: Vec3) => session.simFocus(out) : (out: Vec3) => session.focus(out);
     session.driver.beforeTick = () => this.lodObserver.sample(sim, focus);
     session.driver.timer = () => performance.now();
     this.session = session;
@@ -381,6 +390,7 @@ export class Game implements GameFacade, GlobalControls, ViewSwitchHost {
 
   // ------------------------------------------------------------------ frame loop
   private onFrame = (dt: number, nowMs: number): void => {
+    if (this.opts.fixedTicks) dt = FIXED_FRAME_DT_S; // deterministic test clock: a frame is a frame, not wall time
     this.nowS = nowMs / 1000;
     if (this.debugPads) this.input.setPads(this.debugPads); // simulated pads instead of navigator.getGamepads()
     else this.dom?.poll();
@@ -406,7 +416,10 @@ export class Game implements GameFacade, GlobalControls, ViewSwitchHost {
     applyIntent(s, this.input, this.cameraBasis(), s.view === 'possess' && this.mode === 'playing', this.intentBuf, this.debugIntent);
     this.founding.frame(s, dt); // the opening's own playback (time-lapse) before the normal clock
     this.lifecycle.frame(s, dt); // winter lapse playback, flight prompts
-    const f = s.driver.frame(dt, { frozen: isFrozen({ mode: this.mode, view: s.view }), realtime: this.realtime, now: () => performance.now() });
+    const f = s.driver.frame(dt, {
+      frozen: isFrozen({ mode: this.mode, view: s.view }), realtime: this.realtime, now: () => performance.now(),
+      fixedDt: this.opts.fixedTicks ? FIXED_FRAME_DT_S : null,
+    });
     if (f.steppedDownTo !== null) this.toast(TOASTS.steppedDown(s.driver.speed, f.steppedDownTo));
     if (f.running) s.predict(f.advancedS); // game time that really passed, not dt x requested speed
     this.afterSimChange(s, dt);

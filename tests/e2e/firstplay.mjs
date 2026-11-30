@@ -46,6 +46,8 @@ export default async (ctx) => {
         entrances: n?.entrances.map((e) => ({ id: e.id, st: e.status, plug: e.plugVoxelCount, pos: e.pos })), chambers: n?.chambers.map((c) => ({ id: c.id, t: c.type, c: c.center })),
         plans: n?.digPlans.filter((p) => p.status !== 'complete' && p.status !== 'cancelled').map((p) => ({ id: p.id, kind: p.kind, src: p.source, st: p.status })),
         opening: { lapse: sim.state.player.opening?.lapse, hazards: sim.state.player.opening?.hazardLog?.slice(-4) },
+        prompt: (() => { const v = gm.query.prompt(), t = v?.primary?.target; const src = t?.kind === 'source' ? sim.stores.sources.get(t.id) : null;
+          return v?.primary ? { text: v.primary.text, ok: v.primary.ok, target: t, source: src ? { kind: src.kind, pos: src.pos, nest: src.nestId ?? null, inside: sim.field.substrate(src.pos) } : null, ant: a ? { nestId: a.nestId, inside: sim.field.substrate(a.pos) } : null } : null; })(),
         workers: t.startsWith('reopen') ? sim.state.ants.filter((x) => x.alive && x.colony === col).map((x) => ({ id: x.id, caste: x.caste, task: x.task, state: x.state, pos: x.pos, nav: x.nav, action: x.action })) : undefined });
     }, tag);
     fs.appendFileSync(`${out}/dump.jsonl`, JSON.stringify(d) + '\n');
@@ -56,6 +58,41 @@ export default async (ctx) => {
     }
   };
   if (process.env.FIRSTPLAY_DUMP) { const b = h.beat; h.beat = async (name, ...rest) => { await dump(name); return b(name, ...rest); }; }
+
+  // FIRSTPLAY_TRACE=1 (app-qa, instrumentation only): every __game.step call records the tick, the state hash and the camera focus, and every
+  // command / changed player intent the sim receives is recorded with its tick; written to <out>/trace.jsonl at each beat and at the end, for a
+  // tick-by-tick diff of two runs.
+  const flushTrace = async () => {
+    if (!process.env.FIRSTPLAY_TRACE) return;
+    const rows = await h.g(() => (window.__trace ?? []).splice(0));
+    if (rows.length) fs.appendFileSync(`${out}/trace.jsonl`, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  };
+  if (process.env.FIRSTPLAY_TRACE) {
+    await h.g(() => {
+      const gm = window.__game, T = (window.__trace = []);
+      let hooked = null, lastIntent = '';
+      const r6 = (v) => Math.round(v * 1e6) / 1e6;
+      const hook = () => {
+        const sim = window.__hud?.game?.session?.sim;
+        if (!sim || sim === hooked) return;
+        hooked = sim;
+        const enq = sim.enqueue.bind(sim), spi = sim.setPlayerIntent.bind(sim);
+        sim.enqueue = (c) => { T.push({ k: 'cmd', tick: sim.state.tick, c: JSON.parse(JSON.stringify(c)) }); return enq(c); };
+        sim.setPlayerIntent = (i) => { const s = JSON.stringify(i); if (s !== lastIntent) { lastIntent = s; T.push({ k: 'intent', tick: sim.state.tick, i: JSON.parse(s) }); } return spi(i); };
+      };
+      const step = gm.step.bind(gm);
+      gm.step = (n) => {
+        hook();
+        const s = window.__hud.game.session, f = s.focus(), sf = s.simFocus ? s.simFocus() : f;
+        const r = step(n);
+        T.push({ k: 'step', n, tick: r.tick, hash: gm.stateHash(), focus: [r6(f.x), r6(f.y), r6(f.z)], simFocus: [r6(sf.x), r6(sf.y), r6(sf.z)] });
+        return r;
+      };
+      window.__traceHook = hook;
+    });
+    const b = h.beat;
+    h.beat = async (name, ...rest) => { await flushTrace(); await h.g(() => window.__traceHook?.()); return b(name, ...rest); };
+  }
   const { g, expect, summary, view, phase, render, step, visible, beat } = h;
   const UNTIL = process.env.FIRSTPLAY_UNTIL ?? '';
   const SHORT = !!process.env.FIRSTPLAY_SHORT;
@@ -114,6 +151,9 @@ export default async (ctx) => {
 
       // ---- 4. a real key closes the card; the queen in third person on the surface ----------------------------------
       await page.keyboard.press('KeyW');
+      // a key is read by the game's next frame; a player's key is never followed by game time before that frame (app-qa: stepping at once
+      // raced the frame, so the key landed on different ticks from run to run under the deterministic clock)
+      await h.frames(2);
       await step(1);
       expect(await phase() === 'dealation', 'the intro card did not close on a key', await phase());
       await step(85);
@@ -165,6 +205,7 @@ export default async (ctx) => {
         await walkDir(h, 2, H);
         await step(5);
         await page.keyboard.press('KeyT'); // antennate the ground (sniff): the key, not the API
+        await h.frames(2); // read by the game's frame before game time passes (see beat 4)
         await step(20);
         let v = await view();
         if (!(v.site && v.site.active)) { log('T did not sniff; prompt', JSON.stringify(await g(() => window.__game.query.prompt()))); await g(() => window.__game.act('sniff')); await step(20); v = await view(); }
@@ -300,6 +341,11 @@ export default async (ctx) => {
         await g(() => window.__game.camera.orbit(160, 15));
         await g(() => window.__game.camera.zoom(1.3));
         await beat('10-first-clutch', ['founding-clutch']);
+        if (process.env.FIRSTPLAY_CELL_CHECKPOINT) {
+          // app-qa (instrumentation only): the game exported at the first clutch (seed 2: the flooded founding cell) for the water pictures
+          const x = await g(() => window.__game.saves.export('current', 'text'));
+          if (x?.ok && typeof x.text === 'string') { fs.writeFileSync(process.env.FIRSTPLAY_CELL_CHECKPOINT, x.text); log('cell checkpoint written'); } else log('cell checkpoint export failed', JSON.stringify(x).slice(0, 200));
+        }
         done('10');
 
         // ---- 10. "Tend the brood" (real click): the time-lapse overlay, then the skip button --------------------------
@@ -448,9 +494,11 @@ export default async (ctx) => {
 
     await colonyBeats(h, result, { page, click, done, log });
   } catch (e) {
+    await flushTrace().catch(() => {});
     if (!(e instanceof Stop)) throw e;
     log('stopped after', e.message);
   }
+  await flushTrace();
   result.consoleErrors = consoleErrors;
   expect(consoleErrors.length === 0, 'console errors', consoleErrors);
   if (fullRun()) {

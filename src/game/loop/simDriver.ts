@@ -16,6 +16,11 @@ export interface FrameOptions {
   realtime: boolean;
   /** Millisecond clock for the frame budget, null when none. */
   now: (() => number) | null;
+  /**
+   * Deterministic test clock (?fixedTicks=1): the frame lasts exactly this many seconds and every owed tick runs
+   * (TickClock.runFixed): no budget, no catch-up drop. Absent / null in players' builds.
+   */
+  fixedDt?: number | null;
 }
 
 export interface DriverFrame extends TickRunResult {
@@ -94,10 +99,12 @@ export class SimDriver {
       f.ran = 0; f.dropped = 0; f.budgetHit = false; f.alpha = this.clock.alpha;
       return f;
     }
+    const fixed = opts.fixedDt ?? null;
+    if (fixed !== null) realDt = fixed;
     const alpha0 = this.clock.alpha;
     this.clock.accumulate(realDt, this.speed);
     // Queued commands wait for the next tick, which applies them at its start (at most 0.1 game s later).
-    const r = this.clock.run(this.tickOnce, opts.now);
+    const r = fixed !== null ? this.clock.runFixed(this.tickOnce) : this.clock.run(this.tickOnce, opts.now);
     f.ran = r.ran; f.dropped = r.dropped; f.budgetHit = r.budgetHit; f.alpha = this.clock.alpha;
     f.advancedS = Math.max(0, r.ran + f.alpha - alpha0) * TICK_SECONDS;
     const down = this.meter.frame(realDt, r.ran, this.speed);

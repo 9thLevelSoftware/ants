@@ -7,7 +7,7 @@
 import { foundingNest } from '@/sim/colony/founding';
 import { FSHOT_CUT_ABOVE_BU, type FoundingShotSubject } from '@/render/camera';
 import type { Sim } from '@/sim/types';
-import { cachedFootprint, sphereWithPoint, type CardFrame, type FramedFootprint } from './cellFootprint';
+import { cachedFootprint, type CardFrame, type FramedFootprint } from './cellFootprint';
 
 /**
  * First workers close to the cell's centre count as being in it (the others went out or stay deeper down): in full up to this many BU,
@@ -28,8 +28,6 @@ const SPREAD_PAD_BU = 1;
 const FALLBACK_HALF_HEIGHT_BU = 1.5;
 /** A cell the footprint found is framed at its own size, down to this radius (BU): a founding cell is 3 to 4 BU across. */
 const CELL_MIN_RADIUS_BU = 1.5;
-/** The side view's sphere grows toward the entrance's mouth by at most this factor of the cell's own radius. */
-const SIDE_SHAFT_GROW = 1.4;
 
 /**
  * `wholeCell`: the subject is the sphere around the cell the slice shows (cellFootprint.ts: the open voxels under the plane that connect to the queen), so a shot framed behind a card shows
@@ -96,9 +94,8 @@ export function foundingShotSubject(sim: Sim, out: FoundingShotSubject, wholeCel
       for (const b of st.brood) if (b.alive && b.colony === col && b.carriedBy < 0) r = Math.max(r, Math.hypot(b.pos.x - ball.x, b.pos.y - ball.y, b.pos.z - ball.z));
       r += SPREAD_PAD_BU * bu * 0.5;
       if (fitted) {
-        // the side view is a vertical section: the shaft up to the ground shows over the cell, so the sphere grows toward the entrance's mouth, by at most SIDE_SHAFT_GROW (a deep cell must not shrink to a speck)
-        const mouth = foundingNest(sim)?.origin;
-        const sph = mouth ? sphereWithPoint({ x: ball.x, y: ball.y, z: ball.z, radius: r }, mouth, SIDE_SHAFT_GROW) : { x: ball.x, y: ball.y, z: ball.z, radius: r };
+        // the side view is a vertical section through the cell: framed on the cell itself (cardSideSphere), not on the shaft above it
+        const sph = cardSideSphere({ x: ball.x, y: ball.y, z: ball.z, radius: r }, cell.radius + SPREAD_PAD_BU * bu * 0.5, q ? { pos: q.pos, halfLengthMm: (q.lengthBu * bu) / 2 } : null);
         out.sphereX = sph.x; out.sphereY = sph.y; out.sphereZ = sph.z; out.sphereRadius = sph.radius;
       } else { out.x = ball.x; out.y = ball.y; out.z = ball.z; out.radius = r; }
     }
@@ -108,6 +105,26 @@ export function foundingShotSubject(sim: Sim, out: FoundingShotSubject, wholeCel
   out.ant = q ? { pos: q.pos, up: q.up, fwd: q.fwd, lengthMm: q.lengthBu * bu } : undefined;
   return out;
 }
+
+/**
+ * The side view's sphere behind a card (app-qa item 5). `ball` is the view-independent sphere of the open voxels joined to the queen under
+ * the plane (it takes in the throat, about twice the cell's half width), `fittedRadius` the radius the cell is fitted at from above. The card
+ * frames the cell whole and nothing above it: the sphere is centred on the ball, as large as the fitted cell or as the queen's reach from
+ * its centre (so she stays in frame, in its middle third), never larger than the ball. It used to grow from the ball toward the entrance's
+ * mouth (by up to 1.4 x): the cell came out a third of the band and the stones and stems at the ground's edge stood cut at the top of the frame.
+ */
+export function cardSideSphere(
+  ball: { x: number; y: number; z: number; radius: number }, fittedRadius: number, queen: { pos: { x: number; y: number; z: number }; halfLengthMm: number } | null,
+): { x: number; y: number; z: number; radius: number } {
+  const reach = queen ? Math.hypot(queen.pos.x - ball.x, queen.pos.y - ball.y, queen.pos.z - ball.z) + queen.halfLengthMm : 0;
+  // the fitted radius is the cell's width seen from above; the section shows its height too, which on seed 3 is a third more: at least
+  // CARD_SIDE_MIN_BALL of the ball. Not enough on seeds 1 and 3 (1280 x 720, test-output/app-qa/card2): the ball's centre sits below the
+  // cell's middle, so the cell's top still reaches the frame's top edge (app-qa report section 5)
+  return { x: ball.x, y: ball.y, z: ball.z, radius: Math.min(ball.radius, Math.max(fittedRadius, reach, CARD_SIDE_MIN_BALL * ball.radius)) };
+}
+
+/** The side view's sphere behind a card is at least this share of the ball's radius (cardSideSphere). */
+export const CARD_SIDE_MIN_BALL = 0.8;
 
 /** 1 up to WORKER_FULL_BU from the centre, 0 from WORKER_REACH_BU on, smooth between. */
 function reachWeight(distBu: number): number {

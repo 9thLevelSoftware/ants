@@ -72,6 +72,22 @@ export class TickClock {
     return { ran, dropped, budgetHit };
   }
 
+  /**
+   * Deterministic test clock (?test=1&fixedTicks=1, app-qa): runs every whole owed tick, with no millisecond budget,
+   * no per-frame cap and no dropped backlog. The caller accumulates a fixed frame time instead of the real one, so the
+   * ticks of a frame depend only on the frame count and the speed. Players' builds never call it.
+   */
+  runFixed(tick: () => void): TickRunResult {
+    let ran = 0;
+    while (this.acc >= 1) {
+      tick();
+      this.acc -= 1;
+      ran++;
+    }
+    this.behind = false;
+    return { ran, dropped: 0, budgetHit: false };
+  }
+
   /** Interpolation alpha between the previous and the current tick pose (0..1). */
   get alpha(): number {
     return this.acc >= 1 ? 1 : this.acc <= 0 ? 0 : this.acc;
