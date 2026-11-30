@@ -216,6 +216,11 @@ export class DecorRenderer {
     this.leafNight = n; this.leafDryK = kd;
     d.uDcDry.value.set(se.dryTint[0] * kd, se.dryTint[1] * kd, se.dryTint[2] * kd, se.saturation);
     d.uDcFreshTint.value.set(se.freshTint[0] * kf, se.freshTint[1] * kf, se.freshTint[2] * kf);
+    // app-qa fix pass: by night the leaf's moon sheen read as a pale patch and its diffuse as a black hole beside it; the night term pulls both
+    // toward the soil (DECOR_LEAF.night). Exactly neutral by day (n = 0): the shader skips it.
+    const ln = DECOR_LEAF.night;
+    d.uDcNight.value.set(n, n * (1 - ln.contrast), n > 0 ? ln.pivot.fresh * kf : 0, n > 0 ? ln.pivot.dry * kd : 0);
+    d.uDcNightSpec.value = 1 + (ln.specKeep - 1) * n;
     d.uDcBias.value.set(DRAPE.viewBiasLinK, DRAPE.viewBiasDepthUnits / (Math.max(cam.near, 1e-3) * 16777216));
     d.uDcFix.value.set(DRAPE.resolveMm, 0, 0, 0);
     const simDew = (this.sim?.state.env as { weather?: { dew?: { level?: number } } } | undefined)?.weather?.dew?.level;

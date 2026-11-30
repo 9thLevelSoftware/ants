@@ -171,10 +171,21 @@ export const DRAPE = {
  * between the lobes (review of look-pass 3). Every number of the leaf's look lives here, the shader only reads them.
  */
 /**
- * The night leaf measurement of app-qa item 7 (22:00 clear, observer low, medium quality, relative luminance of the frame): the cream fresh
- * leaf at night albedo `at`, and the soil beside it. The night albedo keeps a leaf at most `maxRatio` x the soil.
+ * The night leaf measurement (app-qa item 7 and its fix pass): frames of tests/e2e/look3.mjs, seed 1, medium, clear, observer low view
+ * (`LOOK3_SHOTS=h22-clear:observerlow:medium,h2-clear:observerlow:medium`), relative luminance (sRGB decoded), the median of a box
+ * inside the leaf and of a box of bare soil beside it (`test-output/app-qa/lum.mjs`; boxes in docs/design/tasks/progress/app-qa-fix.md).
+ * `lit`: the leaf the moon lights most at that hour (22:00 the fresh leaf left of the grass, 02:00 the far dry leaf on the right);
+ * `unlit`: the near dry leaf at the bottom; `nearFresh`: the darkest leaf of the frame (a near fresh leaf). `at`: the DECOR_LEAF values the frames were taken with (nightLeaf.test.ts checks that they
+ * are the current ones, so a change of the night look needs a new measurement). A leaf reads as a leaf, neither a pale patch nor a black
+ * hole, between `band` x the soil beside it.
  */
-export const NIGHT_LEAF_MEASURE = { at: 0.18, leaf: 0.14, soil: 0.032, maxRatio: 1.3 } as const;
+export const NIGHT_LEAF_MEASURE = {
+  at: { dry: 0.18, fresh: 0.21, specKeep: 0, contrast: 0.1, pivot: { fresh: 0.21, dry: 0.3 } },
+  // [leaf, soil beside it]; nearFresh: the near fresh leaf at the bottom centre, partly under the dry one (the darkest leaf of the frame)
+  h22: { lit: [0.0352, 0.0325], unlit: [0.0303, 0.0292], nearFresh: [0.021, 0.0292] },
+  h2: { lit: [0.0288, 0.0446], unlit: [0.0319, 0.0379], nearFresh: [0.02, 0.0379] },
+  band: [0.5, 1.3],
+} as const;
 
 export const DECOR_LEAF = {
   /** Brightening of the cut margin (the alpha band [edgeBand0, edgeBand1] rising, falling to edgeBand2). */
@@ -195,9 +206,20 @@ export const DECOR_LEAF = {
    * app-qa item 7 (re-measured on the tree after look pass 6 and app-seams-4, `test-output/app-qa/night-before`, `night-diag`): at 22:00 clear,
    * observer low, medium, the cream leaf by the grass read 0.14 relative luminance against the soil's 0.032 (4.4 x) with fresh 0.18; with
    * the draped leaves hidden or at 0.01 it is gone (the leaf is this material, nothing else). The leaf's luminance follows this factor about
-   * linearly, so fresh 0.05 / dry 0.045 bring it to about 1.2 x the soil (NIGHT_LEAF_MEASURE, nightLeaf.test.ts). Ground exposure unchanged.
+   * linearly, so fresh 0.05 / dry 0.045 bring it to about 1.2 x the soil. Fix pass (review): that left the moon's specular sheen (which this
+   * factor does not touch) as the bright leaf at 2.2 x the soil and turned every leaf without sheen into a black hole (0.14 to 0.4 x): the
+   * difference was not N.L (shadow, transmission and a flat normal changed nothing), it was the specular. Now `night` below cuts the sheen
+   * and evens the albedo, and this factor is the leaf's diffuse again (fresh 0.21 / dry 0.18; NIGHT_LEAF_MEASURE, nightLeaf.test.ts).
    */
-  nightAlbedo: { dry: 0.045, fresh: 0.05 },
+  nightAlbedo: { dry: 0.18, fresh: 0.21 },
+  /**
+   * app-qa fix pass: the leaf's night term (drapedMaterial: `uDcNight`, `uDcNightSpec`; DecorRenderer.syncUniforms; all of it x the night
+   * weight, so the day look is untouched). At full night the leaf's specular (direct and environment) is kept at `specKeep` and the
+   * luminance of its albedo is pulled toward `pivot` x nightAlbedo (per atlas: the fresh scan is much paler than the dry one), keeping
+   * `contrast` of its log contrast (1 = unchanged). Both follow the night weight. specKeep 0: at 0.1 the grazing sheen still lifted far
+   * leaves above near ones (fix-pass sweeps, progress/app-qa-fix.md).
+   */
+  night: { specKeep: 0, contrast: 0.1, pivot: { fresh: 0.21, dry: 0.3 } },
   /**
    * Look pass 4: detail made in the shader because the scan (256 texels a leaf) is a flat blur at an ant's eye. Distances in mm
    * (full detail up to [0], gone by [1]); the outline warp (card units, noise cells per mm); serration of the margin (alpha units);

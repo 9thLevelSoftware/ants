@@ -34,7 +34,7 @@ ${GLSL_WET}
 ${HOLE_MASK_GLSL}
 ${GLSL_DAPPLE}
 uniform sampler2D tDcFresh; uniform sampler2D tDcFreshA; uniform sampler2D tDcDry; uniform sampler2D tDcDryA; uniform sampler2D tDcMoss;
-uniform vec4 uDcDry; uniform vec3 uDcFreshTint; uniform float uWet; uniform float uTransl;
+uniform vec4 uDcDry; uniform vec3 uDcFreshTint; uniform float uWet; uniform float uTransl; uniform vec4 uDcNight; uniform float uDcNightSpec;
 varying vec3 vWrW; varying vec3 vDcT;
 vec2 dcCell(float rnd, vec4 cr, vec2 uv) {
   float c = floor(rnd * 15.999); vec2 cell = vec2(mod(c, 4.0), floor(c / 4.0));
@@ -50,10 +50,11 @@ float dcShade;
 vec3 dcSat(vec3 c, float s) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); return max(mix(vec3(l), c, s), 0.0); }
 // colour (rgb), alpha, roughness, transmission and a tangent-space bump (x along the card, y across)
 // the resolved point on the hugging surface (dcResolve) and its card coordinates
+bool dcLeaf; // a leaf pixel (the night term applies to leaves only)
 vec2 dcUv; vec3 dcWp; bool dcIn; bool dcNear; // dcNear: within the resolve distance (uDcFix.x) of the camera
 void dcItem(out vec3 col, out float a, out float rough, out float tr, out vec2 bump) {
   float k = vDcInfo.x, ra = vDcInfo.y, rb = vDcInfo.z; vec2 uv = dcUv;
-  bump = vec2(0.0); tr = 0.0; rough = 0.7; dcShade = 0.0;
+  bump = vec2(0.0); tr = 0.0; rough = 0.7; dcShade = 0.0; dcLeaf = false;
   if (k < ${K.needle - 0.5}) {
     bool fresh = vDcInfo.w > 0.5;
     // Look pass 4: the scanned atlas holds 256 texels per leaf, a blurry flat green at an ant's eye. The detail the scan
@@ -114,6 +115,10 @@ void dcItem(out vec3 col, out float a, out float rough, out float tr, out vec2 b
       + dcLeafAlpha(ra, fresh, wuv + vec2(SQ, SQ)) + dcLeafAlpha(ra, fresh, wuv - vec2(SQ, SQ))
       + dcLeafAlpha(ra, fresh, wuv + vec2(SQ, -SQ)) + dcLeafAlpha(ra, fresh, wuv + vec2(-SQ, SQ)));
     if (a < 0.5 && dcNear) dcShade = ${DECOR_LEAF.shadowAlpha.toFixed(2)} * dcRing;
+    // night (app-qa fix pass, DECOR_LEAF.night): the albedo's luminance is pulled toward the pivot, so a dark-scanned leaf is not a black hole
+    // beside a pale one; skipped by day (uDcNight.x = 0), so the day look is the same code path as before
+    dcLeaf = true;
+    if (uDcNight.x > 0.0) col *= pow((fresh ? uDcNight.z : uDcNight.w) / max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4), uDcNight.y);
   } else if (k < ${K.needle + 0.5}) {
     a = (1.0 - smoothstep(0.55, 1.0, abs(uv.y))) * (1.0 - smoothstep(0.9, 1.0, abs(uv.x)));
     col = mix(vec3(0.33, 0.17, 0.07), vec3(0.18, 0.11, 0.06), rb) * (0.85 + 0.3 * wrNoise(uv * vec2(30.0, 2.0)));
@@ -175,7 +180,7 @@ export function createDrapedMaterial(shared: DecorShared, tex: DrapedTextures): 
       tDrH: dr.tDrH, uDrHf: dr.uDrHf, uDrLv: dr.uDrLv, uDrCount: dr.uDrCount,
       tHoleIdx: h.tHoleIdx, tHoleAtlas: h.tHoleAtlas, uHoleP: h.uHoleP,
       uDcKeep: d.uDcKeep, uDcLod: d.uDcLod, uDcFresh: d.uDcFresh, uDcBu: d.uDcBu, uDcBias: d.uDcBias, uDcFix: d.uDcFix,
-      uDcDry: d.uDcDry, uDcFreshTint: d.uDcFreshTint, uTransl: d.uTransl,
+      uDcDry: d.uDcDry, uDcFreshTint: d.uDcFreshTint, uTransl: d.uTransl, uDcNight: d.uDcNight, uDcNightSpec: d.uDcNightSpec,
       tDcFresh: new Uniform(tex.freshAlbedo), tDcFreshA: new Uniform(tex.freshAlpha), tDcDry: new Uniform(tex.dryAlbedo),
       tDcDryA: new Uniform(tex.dryAlpha), tDcMoss: new Uniform(tex.moss),
       ...occlusionUniforms(w),
@@ -210,6 +215,8 @@ if (length(vDcW - uCamPos) <= uDcFix.x) {
 { vec3 t = normalize(vDcT - dcNw * dot(vDcT, dcNw)); vec3 b = cross(dcNw, t); dcNw = normalize(dcNw - t * dcBump.x * 0.35 - b * dcBump.y * 0.35); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = wrWetRough(dcRough, uWet, 0.25);')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(dcNw, 0.0)).xyz);')
+      // the moon's sheen on a leaf (direct and environment specular) is cut at night (DECOR_LEAF.night.specKeep; uDcNightSpec = 1 by day)
+      .replace('#include <aomap_fragment>', 'if (dcLeaf && uDcNightSpec < 1.0) { reflectedLight.directSpecular *= uDcNightSpec; reflectedLight.indirectSpecular *= uDcNightSpec; }\n#include <aomap_fragment>')
       .replace('#include <lights_fragment_begin>', foliageLightsChunk('uTransl * dcTr * 0.9', 'vec3(1.15, 1.2, 0.75)'));
   });
   return m;

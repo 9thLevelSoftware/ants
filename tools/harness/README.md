@@ -23,6 +23,8 @@ node tools/harness/play.mjs --root <dir containing index.html>
 | `--no-ready` | Do not wait for `window.__ready === true`. |
 | `--ignore` | Regex; matching console/request errors are not counted (repeatable). |
 
+Checked under the fixed clock (app-qa item 9 and fix pass): `firstplay`, `flow`, `panels`, `stage1a`, `controls`, `views`, `hud`, `save`, `lifecycle`, `look3` (the night shots), `frametime`. **Run with `--real-clock` until checked** - these wait in wall time (`page.waitForTimeout`, `setTimeout` sleeps, or `realtime(true)` followed by a timed wait), so under the fixed clock the game advances by however many frames the browser drew in that time, and a check tuned to real seconds may read differently: `photo`, `look3-det`, `a11y`, `dressing`, `newGameCancel`, `genFailure`, `app4-card`, `app4-card2`, `app4-planner`, `app4-water`, `appSeams2-review`, `look4-minimap`, `look6-cell`, `look6-clover`, `look6-lay`, `look6-roster`, `look6-sealed`, `look6-sweep`, `look6-title`, `onboarding`, `portable` (found by `grep -E "waitForTimeout|setTimeout\(|realtime\(true\)|wait\(\s*[0-9]" tests/e2e`, the last for the harness's own `wait(ms)`; not run under the fixed clock). `hud` and `panels` also wait in wall time but passed under it (item 9).
+
 Page contract: set `window.__ready = true` once the first frame is really rendered. If the page throws
 or a script fails to load, the harness gives up 5 s later instead of waiting out `--timeout`.
 

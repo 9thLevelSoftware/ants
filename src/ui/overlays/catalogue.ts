@@ -2,6 +2,8 @@
 // colour-blind-safe palettes, and the legend each overlay shows. Every channel has a pattern of its own, so the palette
 // setting `pattern-only` (monochrome) still tells them apart (GDD 08 App. E check 19). The 3D overlays are drawn by the
 // scent-fx task; this file only describes what they mean.
+import { PLAN_WAITING_REASON, PLAN_WAITING_WORD } from '@/content/text';
+
 export const OVERLAY_IDS = ['scent', 'temperature', 'moisture', 'threats', 'dig-plans'] as const;
 export type OverlayId = (typeof OVERLAY_IDS)[number];
 
@@ -201,4 +203,3 @@ export function isActive(s: OverlaySet, id: OverlayId): boolean {
 export function shownLegends(s: OverlaySet, digToolActive: boolean): OverlayId[] {
   return OVERLAY_IDS.filter((id) => isActive(s, id) || (id === 'dig-plans' && digToolActive));
 }
-import { PLAN_WAITING_REASON, PLAN_WAITING_WORD } from '@/content/text';

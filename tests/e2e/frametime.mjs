@@ -31,6 +31,22 @@ export default async ({ page, log }) => {
     result.light = { hour: Number(process.env.FRAMETIME_HOUR), weather: process.env.FRAMETIME_WEATHER ?? 'clear' };
   }
   result.ants = (await g(() => window.__game.perf())).ants ?? null;
+  // app-qa fix pass: which GPU drew these frames (the GPU sanity run of app-qa item 10 inferred it from the frame times). The game's own
+  // WebGL context when it can be reached, else a fresh one in the same page; the extension can be missing (null when it is).
+  result.gpu = await g(() => {
+    const app = window.__hud?.game?.app;
+    let gl = app?.renderer?.getContext?.() ?? app?.gl ?? null, source = 'game';
+    if (!gl) { gl = document.createElement('canvas').getContext('webgl2') ?? document.createElement('canvas').getContext('webgl'); source = 'probe canvas'; }
+    if (!gl) return { source: 'none', vendor: null, renderer: null };
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return {
+      source,
+      vendor: ext ? gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR),
+      renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+      unmasked: !!ext,
+    };
+  });
+  log('gpu', JSON.stringify(result.gpu));
   for (const q of qualities) {
     await g((id) => window.__game.quality(id), q);
     const ms = await g(async (n) => {

@@ -27,7 +27,8 @@ transition, which advances with drawn frames (the first full proof pair matched 
   `ViewDirector.rigFocus`: the colony rig's target, or where the free observer rig's own view ray meets the ground).
 - The lineage record id (`progression.lineage.colonyRecordId`, `c<seed>-<Date.now() base 36>`, written by
   `src/game/flows/epitaph/lifecycle.ts`) is `c<seed>-0` under the option (so under the option every game of one seed has the same id in
-  one profile's Lineage; test runs only; no unit test, the evidence is the state-file comparison): two title runs had identical checks but different state
+  one profile's Lineage; test runs only; the evidence is the state-file comparison, and since the fix pass the unit test
+  `src/game/flows/epitaph/lineageRecordId.test.ts`: host stub with `fixedTicks` -> `c<seed>-0`, without it `Date.now()`; red with the fix reverted): two title runs had identical checks but different state
   hashes from tick 1, and that id was the only difference in the whole 10 MB state (`test-output/app-qa/hashprobe/run.log`,
   `hash/a` vs `hash/b` state files at beat 03 identical once the id is normalised).
 - The harness adds `fixedTicks=1` to every query with `test=1` unless it names `fixedTicks` or `--real-clock` is given
@@ -79,9 +80,9 @@ candidates right after a camera move can still differ run to run. Owner: app (th
 |---|---|---|---|
 | `hud`, `stage1a`: "not playing after autostart" | The baseline ran them with `test=1&quality=test`; their headers ask for `autostart=1&seed=1`. Not a defect of the game. | run set-up | Rerun with their query: both pass strict (section 9). |
 | `lifecycle`: "Cannot read properties of null (reading 'sim')" | Same: needs `autostart=1&seed=1` (no game to read). | run set-up | Rerun with its query: fails later, at the flight shot (section 9). |
-| `panels` strict: "opening.done is written directly", "alert ... written into progression.alerts" | Two stand-ins left after early-growth B4/B5 fixed their causes in the sim. | app (`tests/e2e/panels.mjs`) | Removed: the hand-over through `cheat.completeFounding` (the test world's opening finishes, phase handover then done); the alert by crowding the nursery with 120 resting workers until `diag-nest-space` raises `nest-crowded` with its own chamber focus (raised at tick 2375, focus chamber 12, "crowding 1.16"), the spawned workers killed after the check. PANELS_STRICT passes, 0 stand-ins (`runs/panels`). |
+| `panels` strict: "opening.done is written directly", "alert ... written into progression.alerts" | Two stand-ins left after early-growth B4/B5 fixed their causes in the sim. | app (`tests/e2e/panels.mjs`) | Removed: the hand-over through `cheat.completeFounding` (the test world's opening finishes, phase handover then done); the alert by crowding the nursery with 120 resting workers (staged: spawned by `cheat.spawnAnts`, the crowding is not grown by play) until `diag-nest-space` raises `nest-crowded` with its own chamber focus (raised at tick 2375, focus chamber 12, "crowding 1.16"), the spawned workers killed after the check. PANELS_STRICT passes, 0 stand-ins (`runs/panels`). |
 | `firstplay` seed 2 title to 25: beat 23 `page.click` timeout on `pause-save` | The beat-22 picture shows the onboarding hint "Y Why?" over the scene; the pause menu was visible (the check before the click passed) and the click timed out 60 s later. Not reproduced: with the deterministic clock seed 2 title to 25 passes beat 23 (section 9). Not chased further. | app (script / pause menu) | Not reproduced. |
-| `firstplay` seed 3 beat 22 (passed): a stem across the right third of the frame | `clearPose` tested only the free-space field along the line of sight; plants and stones are primitives, not in that field. | app (script) | Fixed (item 8). |
+| `firstplay` seed 3 beat 22 (passed): a stem across the right third of the frame | `clearPose` tested only the free-space field along the line of sight; plants and stones are primitives, not in that field. | app (script) | **Not fixed** (item 8: the stem is still there in `runs/f3-pose/22-day-3-8x.png`). |
 | `full-s2/21`, `full-s3/21`, `25`: alert "Nest space - food space 1000000.00" | `src/sim/colony/nestSpaceDiag.ts` writes `food space ${p.food.toFixed(2)}` and the food pressure is a 1e6 sentinel when the nest has no food room. | sim (colony diagnostics) | Reported. Reproduction: any hand-over save, e.g. `docs/handoff/saves/s3-handover.save`, 8x for a day. |
 | `full-s3/22`: "Brood growth has stalled - carbohydrate" with C 16 in store | Not chased; the stall cause is the sim's. | sim (colony economy) | Reported. |
 
@@ -142,25 +143,34 @@ the grow-toward-the-mouth code). Pictures, looked at, `12b-outcome-card-settled.
 |---|---|---|
 | 1 | not in the baseline | `runs/f1-a`: the cell in the upper middle, the throat leaves it upward through the top of the frame (part of the open cavity); no ground |
 | 2 | cell about 155 px, a pale cut stone in the top right corner beside the HUD | `runs/f2`: cell about 190 px in the middle of the band, no ground, no stone |
-| 3 | cell about 130 px, the ground line and two stems along the top edge | `card2/s3` and `runs/f3`: no ground, no stems; the cell about 1.5 x larger, but its throat leaves through the top of the frame and the cell's upper end touches the top edge |
+| 3 | cell about 130 px, the ground line and two stems along the top edge | `card2/s3` and `runs/f3`: no stems along the top, but a pale cut piece of ground-level geometry at the left edge behind the tool rail (fix-pass look); the cell about 1.5 x larger, its throat leaves through the top of the frame and the cell's upper end touches the top edge |
 | 1 (after the key fix of section 9) | - | `card2/s1`: the cell large, its top touching the top edge of the screen |
 
-**Partial.** The sphere is centred on the cell's view-independent sphere, which sits lower than the cell's middle where the throat
+**Not finished.** Seed 2 is framed whole. Seed 3 (`card2/s3/12b-outcome-card-settled.png`, looked at again in the fix pass) still shows
+a pale cut piece of ground-level geometry at the left edge of the frame, behind the tool rail (x 0-60, y 0-220), and the throat leaving through
+the top; seed 1 (`card2/s1/...`) cuts the cell at the top edge. The sphere is centred on the cell's view-independent sphere, which sits lower than the cell's middle where the throat
 joins (seeds 1 and 3): the cell's top now touches the top edge and the throat leaves through it. Seed 2 is framed whole, in the middle
 of the band. Next step for the owner of the shot (app): centre the side view on the cell's own extent at the plane (the fitted cell's
 centre) rather than the ball's centre, and check seeds 1-3 again (`FIRSTPLAY_UNTIL=12b`, about 3 minutes a seed now that the
 founding is reproducible).
 
-## 8. Beat 22's observer pose (item 8)
+## 8. Beat 22's observer pose (item 8): not fixed
 
 `tests/e2e/lib/firstplay-steps.mjs` `clearPose` tested the free-space field along the line of sight only; plants and stones are world
-primitives, not in that field. It now also rejects a pose with a primitive within 4 BU of the camera or within 1 BU of the line of sight
-(`query.dig(...).prim`). Before: `base/full-s3/21-day-2-8x.png`, `22-day-3-8x.png` (a pale stem across the right third). **Not fixed:** the seed-3 run with the
-stricter test (`runs/f3-pose/21-day-2-8x.png`, `22-day-3-8x.png`, `25-continued.png`; also `runs/f3`) shows the same stem at the same place
-and the same days numbers as `runs/f3`, so the pose did not move: either the stem is neither a primitive `query.dig` reports nor a plant
-of `query.plants` (a render-only vegetation blade?), or every candidate was rejected and `clearPose` fell back to its first one, which is
-the same pose. Next step (app, script): log which test rejects each of the 24 candidates on seed 3 and what object the stem is; give the
-fallback the least-bad candidate. The added checks stay (on seed 3 they did not move the pose; on seeds 1 and 2 not checked separately; all item-9 runs used them).
+primitives, not in that field. What the code does now (fix-pass reading of the file): it tries 24 camera positions on a circle `back` BU
+from the subject and `up` BU above it and takes the first that passes; a position fails when `query.dig(camera, 4 BU).prim` reports a
+primitive within 4 BU of the camera; when a plant of `query.plants()` stands within 3 BU (horizontally) of the line of sight over its first
+95 %; or when, at 48 samples along the line (stopping 1 BU short of the subject), the free-space field is below 0.3 BU or `query.dig` finds a
+primitive within 2.5 BU over the near 60 % of the line and within 1 BU over the rest. If no position passes it falls back to the first
+position (angle 0), unchecked.
+
+Before: `base/full-s3/21-day-2-8x.png`, `22-day-3-8x.png` (a pale stem across the right third). **Not fixed:** `runs/f3-pose/22-day-3-8x.png`
+(looked at again in the fix pass) still shows the pale stem down the right fifth of the frame, the same as `runs/f3`: either the stem is neither
+a primitive `query.dig` reports nor a plant of `query.plants` (a render-only vegetation blade?), or every candidate failed and the fallback
+is the same pose. Which runs used this final `clearPose`: `runs/f1-c`, `f1-d` and `f3-pose` (05:09-05:28 UTC). `f1-a`, `f1-b`, `r2-a`, `r2-b`,
+`f2`, `f3` and `r1` ran before the change (logged at 04:50 UTC) with the earlier version (primitive within 4 BU of the camera or 1 BU of the
+line, no plant test); `r3` started at 04:53 and which version it loaded is not recorded. Next step (app, script): log which test rejects each
+of the 24 candidates on seed 3 and what object the stem is; give the fallback the least-bad candidate.
 
 ## 6. Water (item 6)
 
@@ -187,27 +197,61 @@ view high / low / edge, and a downpour puddle outdoors): `water-head/` (this tre
   puddle is a set of cell rectangles (`src/render/world/water/waterRenderer.ts` `buildWaterGeometry`): its outline needs a shore value per
   vertex like the flood sheet's before any opacity rule can look right. Not done.
 
-## 7. Night leaf litter (item 7): fixed
+## 7. Night leaf litter (item 7): fixed in the fix pass (first pass left black leaves)
 
-Staging `tests/e2e/look3.mjs` (seed 1, medium, 22:00 and 02:00 clear, at ant height on the surface and the observer's low view):
-`night-before/`, `night-diag/`, `night-after/`. Relative luminance measured on the PNGs (`test-output/app-qa/lum.mjs`).
-- Which material: in the low view at 22:00 the cream leaf by the grass read 0.14 against the soil's 0.032 (4.4 x). With the draped decor
-  meshes hidden (`night-diag/diag-v1-nodraped-...`) or their night albedo set to 0.01 (`diag-v2-albedo001-...`) the leaf is gone: it
-  is the draped decor leaf (`src/render/world/decor/drapedMaterial.ts`, fresh atlas), and its brightness follows `DECOR_LEAF.nightAlbedo`.
-  (The app-seams-4 fix pass had set it to 0.18 / 0.15 against an older exposure.)
-- Fix: `DECOR_LEAF.nightAlbedo` 0.18 / 0.15 -> 0.05 / 0.045 (fresh / dry; `src/render/world/decor/tuning.ts`, the measurement kept as
-  `NIGHT_LEAF_MEASURE`); ground exposure untouched (the surface plates' ground median 0.234 / 0.280 before, 0.234 / 0.282 after).
-  Test `src/render/world/decor/nightLeaf.test.ts` (red with 0.18: 4.4 x > 1.3 x; green with 0.05). After, 22:00 low view: the leaf is a
-  grey leaf a little lighter than the soil, still read as a leaf (`night-after/after-h22-clear-observerlow-medium.png`; the measured box,
-  which also holds grass, 0.135 -> 0.073 against the soil's 0.033). 02:00: `after-h2-clear-observerlow-medium.png`.
-- **Side effect, not solved:** leaves lying unlit (away from the moon) were already dark and are darker now: the dark leaf at the
-  bottom left of the low view read 0.69 x the soil at 22:00 and 0.47 x at 02:00 before, 0.51 x and 0.24 x after (`night-after/after-h2-
-  clear-observerlow-medium.png`: a black leaf shape). One albedo factor cannot lighten the unlit leaf and darken the lit one; the fix is
-  the draped material's night ambient (owner: app/render). `nightLeaf.test.ts`'s 0.5 x floor models the lit cream leaf only.
-- Still pale at night: the white grit (small pale stones) on the surface plates, not leaves. Pictures looked at: all four before, all
-  four after, the diagnostic variants.
-- Draw calls and triangles, same staged scene, medium: 190 / 1,105,015 (22:00 surface), 120 / 896,249 (02:00 surface), 87 / 765,542
-  (low view) before and after, identical (the change is a uniform factor). Low and high were not staged; the change cannot move them.
+Staging `tests/e2e/look3.mjs` (seed 1, medium, 22:00 and 02:00 clear, at ant height on the surface and the observer's low view).
+Relative luminance (sRGB decoded) measured on the PNGs with `test-output/app-qa/lum.mjs`, median of a box inside the leaf and of a box of
+bare soil beside it (boxes in `docs/design/tasks/progress/app-qa-fix.md`).
+
+**First pass** (`night-before/`, `night-diag/`, `night-after/`): the pale leaf is the draped decor leaf (`src/render/world/decor/drapedMaterial.ts`;
+hidden, it is gone: `night-diag/diag-v1-nodraped-...`). `DECOR_LEAF.nightAlbedo` 0.18 / 0.15 -> 0.05 / 0.045 took the cream leaf down, but
+the leaves without the moon's sheen became black leaf-shaped holes (review: `night-after/after-h2-clear-observerlow-medium.png`).
+
+**Cause of the lit / unlit split (fix pass, `test-output/app-qa/night-fix/diag/`, `spec/`).** Variants of the same staged frame with the
+draped material patched in the page: shadow receiving off, transmission off, the leaf normal forced flat: the leaf numbers hardly moved
+(the near leaf at 02:00: 0.0054 before, 0.0054, 0.0054, 0.0074; the far leaf 0.1005, 0.1005, 0.1005, 0.105). Specular off: the far leaf at 02:00
+fell from 0.1005 to 0.009 and the fresh leaf at 22:00 from 0.070 to 0.021, and with specular off the same leaf reads the same at both hours
+(0.0075 / 0.0086). So the "lit" leaf was the moon's specular sheen at a grazing view, which the albedo factor does not touch, and at 0.045 the
+diffuse of every leaf without sheen was near black. The review's reading (N.L, leaves facing away from the moon) is not what the frames
+show; the fix works on the specular and on the albedo spread instead (the atlases differ a lot in brightness: leaf to leaf about 15 x with
+specular off). Tried and dropped (sweeps, numbers in the fix log): a night light floor (an unshadowed flat share of the moonlight, up to 2 x)
+and a night desaturation did not lift the darkest leaf (a near fresh leaf); what did was a pivot of the fresh atlas close to the dry one with
+no specular at all (at 0.1 the grazing sheen kept far leaves above near ones).
+
+**Fix** (`drapedMaterial.ts`, `DecorRenderer.ts` `syncUniforms`, `shared.ts`, `tuning.ts` `DECOR_LEAF.night`): a night term on draped leaf pixels
+only (`dcLeaf`, set in the leaf branch, which also draws the leaf's contact-shadow fringe, so the specular cut applies to the fringe too,
+where specular is negligible; petals, grit, wrappers, needles and moss untouched), scaled by the night weight: the leaf's direct and
+environment specular x `specKeep` 0 at full night (`uDcNightSpec`), and its albedo luminance pulled toward a pivot x nightAlbedo (fresh 0.21,
+dry 0.3), keeping `contrast` 0.1 of its log contrast (`uDcNight`); `nightAlbedo` fresh 0.21 / dry 0.18. By day the uniforms are neutral
+(`uDcNight` = 0, `uDcNightSpec` = 1) and the shader skips both terms. Ground exposure not touched. A wet leaf at night has no sheen now.
+
+`night-fix/before/` is a run of the same staging on the first-pass tree (the four source files stashed), `night-fix/after/` on the fixed tree:
+
+| leaf / soil beside it, observer low, medium | 22:00 before | 22:00 after | 02:00 before | 02:00 after |
+|---|---|---|---|---|
+| lit leaf (22:00 the fresh leaf left of the grass, 02:00 the far dry leaf on the right) | 0.0701 / 0.0325 = **2.16** | 0.0352 / 0.0325 = **1.08** | 0.1005 / 0.0446 = **2.25** | 0.0288 / 0.0446 = **0.65** |
+| unlit leaf (the near dry leaf at the bottom) | 0.0118 / 0.0292 = **0.40** | 0.0303 / 0.0292 = **1.04** | 0.0054 / 0.0379 = **0.14** | 0.0319 / 0.0379 = **0.84** |
+| darkest leaf (near fresh leaf, bottom centre) | 0.25 | 0.72 | 0.11 | 0.53 |
+| second near dry / second far dry leaf | 0.59 / 0.27 | 1.03 / 1.27 | 0.11 / 1.96 | 0.70 / 0.84 |
+| surface plate, the leaf under the ant | 0.12 | 1.16 | 1.40 | 0.77 |
+
+Pictures, looked at: before (`before-h22-...`, `before-h2-clear-observerlow-medium.png`): a cream leaf by the grass at 22:00, the near maple
+leaves black leaf-shaped holes with the white grit on them, at 02:00 the far leaves pale; surface 22:00 a black leaf under the ant, 02:00 a
+pale blue-grey sheen on it and a pale patch beyond. After: no black holes and no pale patches; the leaves lie at about the soil's level as
+brownish to reddish shapes with faint veins, the near ones easy to read as leaves, the far and fresh ones quiet (at 22:00 the far ones are
+hard to pick out); on the surface plates the leaf under the ant is a dark brown leaf a little lighter (22:00) or darker (02:00) than the soil.
+Day: `before-noon-` against `after-noon-observerlow-medium.png`: identical but for 12 pixels at one leaf's cut margin (x 635-651, y 447-453;
+the compiled shader text changed, the day path does not run the new terms); the day proof is that guard plus the uniform test. Ground
+exposure: surface plates' ground median 0.234 / 0.281 before and after. Draw calls and triangles (medium, staged): low view 87 / 765,542 and
+noon 88 / 765,348 both; surface 02:00 120 / 896,249 both; surface 22:00 192 / 1,105,551 after against 194 / 1,110,169 before (-1 %, the staged
+worker's surroundings; the fix adds no geometry and no draw call). Low and high not staged.
+
+Tests: `src/render/world/decor/nightLeaf.test.ts`: the measured lit, unlit and darkest leaves at both hours in [0.5, 1.3] (`NIGHT_LEAF_MEASURE`;
+red with the first-pass numbers: 2.16 and 2.25 > 1.3), the measured-at values equal to the current `DECOR_LEAF`, the uniforms zero by day
+(absent and 0), full at night and ramping at dusk, and the shader's leaf-only, guarded terms (the last two red with the source stashed).
+`docs/design/gdd/DEVIATIONS.md` D-APPQA-3 updated.
+
+Still pale at night: the white grit (small pale stones), not leaves (not in this item).
 
 ## 9. The runs (item 9), all with the deterministic clock, `test-output/app-qa/runs/`
 
@@ -238,7 +282,7 @@ cell's right end; `f1-c/17`: a white blob beside the queen), not investigated. W
    the frame round the worker): app (possession camera), not investigated.
 3. **"Nest space - food space 1000000.00"** alert (`f1-a/21`, `f1-a/25`, `f2/21`, `f2/25`): sim, section 2.
 4. **The stem across the observer's pose on seed 3** (`f3/21`, `22`, `25`): app (script), section 8.
-5. **Outcome card on seeds 1 and 3**: the cell's top at the screen's top edge (`card2/s1`, `card2/s3`, `f3/12b`): app, section 5.
+5. **Outcome card on seeds 1 and 3**: seed 1 cuts the cell at the top edge; seed 3 the throat through the top and a pale cut piece at the left edge behind the tool rail (`card2/s1`, `card2/s3`, `f3/12b`): app, section 5.
 6. **Hazy days are grey and flat** (`f1-a/21`, `22`, `25`: weather "Haze", the whole frame grey-white): look, not investigated.
 7. **The onboarding hint "Y Why?"** stands over the scene at beat 21 and over the Colony orders drawer's title bar in the compact
    layout (`f1-a/21`, `orders-after/after-orders-1920x1080-ui150.png`): app (hint placement).
@@ -257,8 +301,12 @@ favicon 404 of the full Chromium channel only):
 | medium | 10.0 | 13.4 | 8.4 / 139.7 | 121 | 804,174 |
 | high | 11.5 | 14.5 | 9.5 / 29.0 | 131 | 1,081,038 |
 
-The renderer string was not logged, so that these ran on the RTX 4070 rather than a software path is inferred from the frame times
-(SwiftShader takes hundreds of ms a frame here).
+The renderer string was not logged in that run, so that these ran on the RTX 4070 rather than a software path was inferred from the frame
+times (SwiftShader takes hundreds of ms a frame here). Fix pass: `tests/e2e/frametime.mjs` now logs and returns `gpu` (vendor and renderer
+through `WEBGL_debug_renderer_info` on the game's own context, the masked strings when the extension is missing). One short run with it
+(`test-output/app-qa/gpu-renderer/run.log`, `--gpu --channel chromium`, FRAMETIME_N 100): renderer "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070
+Laptop GPU (0x00002860) Direct3D11 vs_5_0 ps_5_0, D3D11)"; medians 12.3 / 14.3 / 12.5 ms, p95 18.4 / 22.6 / 19.2 ms at low / medium / high
+(100 frames each, so noisier than the table; the table above is not replaced).
 
 ## 11. MANUAL
 
@@ -272,9 +320,10 @@ README (the deterministic clock, the `fixedTicks` flag), `tools/harness/README.m
 2. Item 6b: outdoor puddles pale at grazing angles by day and black at night; their outline is the puddle cells' rectangles (app/render;
    section 6). Item 6a not staged.
 3. Item 8: the stem over beat 22's pose on seed 3 (script; section 8).
-4. Item 5 on seeds 1 and 3: the cell's top at the frame's top edge (app; section 5).
+4. Item 5 on seeds 1 and 3: seed 3 still shows a pale cut piece at the left edge behind the tool rail and the throat leaving through the
+   top; seed 1 cuts the cell at the top edge (app; section 5).
 5. Possession camera against a wall at beat 14, seed 2 (`runs/f2/14`).
-6. Item 6c: the straight water edges in the flooded cell; cause not found. Item 7's side effect: unlit leaves at 02:00 read black.
+6. Item 6c: the straight water edges in the flooded cell; cause not found. (Item 7's black unlit leaves: fixed in the fix pass, section 7.)
 7. Camera reads left outside the LOD path (`cheats.here()`, role `nearPos`): scripts that use them can still differ.
 8. "Nest space - food space 1000000.00" (sim); "Brood growth has stalled - carbohydrate" with sugar in store (sim; not chased).
 
@@ -283,9 +332,9 @@ README (the deterministic clock, the `fixedTicks` flag), `tools/harness/README.m
 | criterion | status | evidence |
 |---|---|---|
 | 1. identical-checks proof, default-path unit test | met | section 1: resumed s2 pairs (traced and untraced), seed-1 title pair with equal per-beat state hashes; `tickClock.schedule.test.ts`, `lapseRunner.schedule.test.ts` |
-| 2. items 3-8 before / after pictures, looked at; unit tests for 3 | partial | 3a: unit test; 3b: cause in sim, reported, not fixed; 4: `orders-before/after` (all eight looked at); 5: `base/full-s2,s3` -> `runs/f2`, `card2/s1,s3` (partial); 6: not done (6c tried and removed, 6b tried and withdrawn, 6a not staged); 7: `night-before` -> `night-after` (fixed, with the dark-leaf side effect); 8: not fixed |
+| 2. items 3-8 before / after pictures, looked at; unit tests for 3 | partial | 3a: unit test; 3b: cause in sim, reported, not fixed; 4: `orders-before/after` (all eight looked at); 5: `base/full-s2,s3` -> `runs/f2`, `card2/s1,s3` (seed 2 done; seeds 1 and 3 not finished); 6: not done (6c tried and removed, 6b tried and withdrawn, 6a not staged); 7: `night-fix/before` -> `night-fix/after` (fixed in the fix pass: every measured leaf 0.53-1.27 x the soil at 22:00 and 02:00); 8: not fixed |
 | 3. item 9: every script passes, or failing beats with cause and owner | met | section 9: all pass (lifecycle after the script fix) |
-| 4. draw calls / triangles within 5 % (water and night) | partial | night: identical at medium on three staged plates; low and high not measured (the change is a uniform factor). Water: no change remains. |
+| 4. draw calls / triangles within 5 % (water and night) | partial | night: medium, staged plates: low view, noon and surface 02:00 identical, surface 22:00 -2 draws / -0.4 % triangles (staging); the fix adds no geometry (uniforms and shader math); low and high not measured. Water: no change remains. |
 | 5. report | met | this file |
 
 ## 14. Files changed
@@ -295,14 +344,16 @@ Source: `src/game/Game.ts`, `src/game/config/loop.ts`, `src/game/flags.ts`, `src
 `src/game/flows/founding/shotSubject.ts`, `src/game/flows/epitaph/host.ts`, `src/game/flows/epitaph/lifecycle.ts`,
 `src/game/views/viewDirector.ts`, `src/game/views/colony/markerScene.ts`, `src/ui/overlays/catalogue.ts`, `src/ui/overlays/Legend.tsx`,
 `src/ui/panels/wiring/panels.css`, `src/ui/hud/DrawerShell.tsx`, `src/ui/hud/drawerScroll.ts` (new), `src/ui/hud/hud.css`,
-`src/content/text/words.ts`, `src/render/world/decor/tuning.ts`.
+`src/content/text/words.ts`, `src/render/world/decor/tuning.ts`; fix pass: `src/render/world/decor/drapedMaterial.ts`,
+`src/render/world/decor/DecorRenderer.ts`, `src/render/world/decor/shared.ts`.
 Tests (new unless noted): `src/game/loop/tickClock.schedule.test.ts`, `src/game/flows/founding/lapseRunner.schedule.test.ts`,
 `src/game/loop/fixedClock.test.ts`, `src/game/session.simFocus.test.ts`, `src/game/views/rigFocus.test.ts`, `src/game/flags.test.ts` (edited),
 `src/ui/overlays/planStatus.test.ts`, `src/ui/hud/drawerScroll.test.ts`, `src/game/flows/founding/cardSideSphere.test.ts`,
-`src/render/world/decor/nightLeaf.test.ts`.
+`src/render/world/decor/nightLeaf.test.ts` (rewritten in the fix pass); fix pass: `src/game/flows/epitaph/lineageRecordId.test.ts` (new).
 Scripts and tools: `tests/e2e/firstplay.mjs`, `tests/e2e/lib/firstplay-steps.mjs`, `tests/e2e/panels.mjs`, `tests/e2e/lifecycle.mjs`,
-`tests/e2e/appqa-orders.mjs` (new), `tests/e2e/appqa-hashprobe.mjs` (new), `tools/harness/play.mjs`, `tools/harness/README.md`.
-Docs: `README.md`, `docs/MANUAL.md`, `docs/design/gdd/DEVIATIONS.md` (D-APPQA-1, 2, 3), this report, the progress log.
+`tests/e2e/appqa-orders.mjs` (new), `tests/e2e/appqa-hashprobe.mjs` (new), `tools/harness/play.mjs`, `tools/harness/README.md`; fix pass: `tests/e2e/frametime.mjs` (GPU string).
+Docs: `README.md`, `docs/MANUAL.md`, `docs/design/gdd/DEVIATIONS.md` (D-APPQA-1, 2, 3), this report, the progress logs (`progress/app-qa-impl.md`,
+`progress/app-qa-fix.md`).
 Not touched: `src/sim`, `src/worldgen`, `src/core`, `src/main.ts`.
 
 ## 15. Tests and typecheck
@@ -313,3 +364,18 @@ Not touched: `src/sim`, `src/worldgen`, `src/core`, `src/main.ts`.
 `src/render/world/decor` 12 / 47, `src/render/world/water` 1 / 2, `tests/docs` 1 / 8, all green; earlier in the task `src/game/uiBridge` 13 / 81 green.
 `src/ui/hud/minimap/model.look4.verify.test.ts` (a repaint-cost bound) failed once while a harness run loaded the machine and passed
 in the final pass.
+Fix pass (07:12 UTC, no harness running): `npm run typecheck` clean; `src/render/world/decor` 12 files / 50 tests, `src/game/flows/epitaph`
+4 / 8, `src/ui/overlays` 3 / 20, `tests/docs` 1 / 8, all green.
+
+## 16. Review and fix pass
+
+The independent review returned pass-with-minor. Findings and what was done (log: `docs/design/tasks/progress/app-qa-fix.md`):
+
+| # | finding | done |
+|---|---|---|
+| 1 | MAJOR: night leaves facing away from the moon black (0.24 x the soil at 02:00) once the lit cream leaf was gone; an albedo factor cannot fix both | Diagnosed on the staged frame: not N.L (shadow, transmission, flat normal change nothing); the "lit" leaf was the moon's specular sheen, untouched by the albedo factor. Night term on draped leaf pixels: specular cut to 0 and the albedo's luminance pulled toward a pivot (0.1 of its log contrast kept), both x the night weight, neutral by day; nightAlbedo fresh 0.21 / dry 0.18. Lit / unlit leaf vs soil: 22:00 1.08 / 1.04 x, 02:00 0.65 / 0.84 x (were 2.16 / 0.40 and 2.25 / 0.14); darkest leaf 0.72 / 0.53. `nightLeaf.test.ts` holds the measured values (red on the first-pass numbers) plus uniform and shader tests (red with the source stashed). D-APPQA-3 updated. Section 7. |
+| 2 | lineage id fix without a unit test | `src/game/flows/epitaph/lineageRecordId.test.ts`: host stub with `fixedTicks` -> `c<seed>-0`; without it (player, and test mode with `--real-clock`) `c<seed>-<Date.now() base 36>`. Red with the fix reverted ("expected 'c1-loyw3v28' to be 'c1-0'"), green restored. |
+| 3 | `catalogue.ts` import on the last line | Moved under the file's header comment. `src/ui/overlays` green. |
+| 4 | fixedTicks default applies to every test=1 script, only some were run under it | `README.md` and `tools/harness/README.md` list the scripts checked under the fixed clock and those that wait in wall time (from a grep for `waitForTimeout`, `setTimeout`, `realtime(true)`) as "run with `--real-clock` until checked". Not run. |
+| 5 | report corrections | Item 7 (section 7, measured numbers); item 5 seeds 1 and 3 listed as not finished (section 5, 12, 13); item 8 triage row "Not fixed", the runs that used the final `clearPose`, and its code described from the file (section 8); panels crowding staged with a spawn cheat (section 2); GPU renderer not logged in the first run, now logged by `frametime.mjs` (one short run: RTX 4070 Laptop GPU through ANGLE D3D11; section 10). |
+
