@@ -2077,3 +2077,11 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
   draw calls - for the perf task.
 - Review: pass-with-minor (1 major: night leaves turned to black holes) -> fix pass done. `reviews/app-qa.json`.
 - Next (HANDOFF §6): republish the build, then species viability.
+
+
+### Nov 30 ~12:35 UTC — playable build republished
+- Portable build from main after app-qa (verify:portable OK: sandboxed iframe boots, renders, packs load). Published as a
+  new private version of the same artifact: https://claude.ai/artifact/UN4he4cpvfLj687nUN4BMF, version
+  `1796042129-1ebd` (only the main bundle and index.html changed; packs identical). Supersedes the Nov 27 version.
+- Started: species viability. Baseline: 3 species x 5 archetypes x 2 seeds to winter on the current tree
+  (`test-output/species/base`).
