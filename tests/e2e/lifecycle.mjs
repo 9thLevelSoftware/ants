@@ -99,17 +99,24 @@ export default async ({ page, shot, log }) => {
   // steer with the intent the possession input actually sends (src/game/intent/possessionInput.ts): a horizontal
   // camera-relative direction, Space held = grip (climb), Shift held = hurry (descend), no flight block. Toward the
   // males above the high ground, climbing to them; near the lek, turn across it so she stays among them.
-  const steer = () => sim((sm) => {
-    const f = sm.state.colonies[0].lifecycle.flight;
-    if (!f || f.phase === 'ended') return null;
-    const gy = sm.stores.ants.get(f.gyneId);
-    const dx = f.lek.x - gy.pos.x, dz = f.lek.z - gy.pos.z, dy = f.lek.y - gy.pos.y, L = Math.hypot(dx, dz) || 1;
-    const near = L < 40 * sm.world.bu;
-    const dir = near ? { x: -dz / L, y: 0, z: dx / L } : { x: dx / L, y: 0, z: dz / L };
-    const space = !f.mated && dy > 0, shift = f.mated || dy < -30 * sm.world.bu;
-    sm.setPlayerIntent({ dir, hurry: shift, grip: space, held: [], flight: null });
-    return { phase: f.phase, mating: f.mating, mated: f.mated, energy: f.energy };
-  });
+  // app-qa: the intent goes through __game.setIntent (the debug API's held intent), not straight into the sim: a frame drawn between the
+  // write and the step replaced a direct write with the (empty) keyboard intent, so how many frames the browser drew decided the flight
+  // (under the deterministic clock, with its many frames of the possession transition, she sank and the flight ended before the shot)
+  const steer = async () => {
+    const s = await sim((sm) => {
+      const f = sm.state.colonies[0].lifecycle.flight;
+      if (!f || f.phase === 'ended') return null;
+      const gy = sm.stores.ants.get(f.gyneId);
+      const dx = f.lek.x - gy.pos.x, dz = f.lek.z - gy.pos.z, dy = f.lek.y - gy.pos.y, L = Math.hypot(dx, dz) || 1;
+      const near = L < 40 * sm.world.bu;
+      const dir = near ? { x: -dz / L, y: 0, z: dx / L } : { x: dx / L, y: 0, z: dz / L };
+      const space = !f.mated && dy > 0, shift = f.mated || dy < -30 * sm.world.bu;
+      return { intent: { dir, hurry: shift, grip: space }, phase: f.phase, mating: f.mating, mated: f.mated, energy: f.energy };
+    });
+    if (!s) return null;
+    await g((i) => window.__game.setIntent(i), s.intent);
+    return { phase: s.phase, mating: s.mating, mated: s.mated, energy: s.energy };
+  };
   let st = null, shotFlight = false;
   for (let i = 0; i < 160; i++) {
     st = await steer();

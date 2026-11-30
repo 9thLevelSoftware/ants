@@ -186,6 +186,22 @@ export class ViewDirector {
     return out;
   }
 
+  /**
+   * The deterministic test clock's focus (?fixedTicks=1, app-qa) where no ant is the subject: the colony rig's target, or where the free
+   * observer rig's own view ray meets the ground under it (at most 200 BU away). Unlike focusPoint it reads the rigs' state, which only
+   * scripts and input change, never the blended camera of the last drawn frame (a view switch's transition advances with the frames the
+   * browser happens to draw between two scripted steps).
+   */
+  rigFocus(out: Vec3): Vec3 {
+    if (this.view === 'colony') { out.x = this.colony.target.x; out.y = this.colony.target.y; out.z = this.colony.target.z; return out; }
+    const o = this.observer, cp = Math.cos(o.pitch);
+    const dx = -Math.sin(o.yaw) * cp, dy = Math.sin(o.pitch), dz = -Math.cos(o.yaw) * cp;
+    const ground = this.world.groundHeight(o.pos.x, o.pos.z), maxT = 200 * this.world.bu;
+    const t = dy < -1e-3 ? Math.min(maxT, Math.max(0, (o.pos.y - ground) / -dy)) : 0;
+    out.x = o.pos.x + dx * t; out.y = o.pos.y + dy * t; out.z = o.pos.z + dz * t;
+    return out;
+  }
+
   /** Switch view. `subject` is the possessed / released ant (null when none). `instant` skips the blend. */
   setView(view: ViewId, subject: ViewSubject | null, instant = false): void {
     const from = copyPose(makePose(), this.last);

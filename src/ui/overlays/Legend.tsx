@@ -6,10 +6,8 @@ import { Icon } from '../icons';
 import { uiPrefs } from '../styles/prefs';
 import type { UiPlanLine } from '../api';
 import { chamberWord } from '../panels/nest/model';
-import { BLOCKED_WORD, inkFor, legendFor, OVERLAY_ICON, type Legend as LegendModel, type LegendScale, type OverlayId, type PaletteId } from './catalogue';
+import { inkFor, legendFor, OVERLAY_ICON, planStatusWords, type Legend as LegendModel, type LegendScale, type OverlayId, type PaletteId } from './catalogue';
 import { Swatch } from './Patterns';
-
-const STATUS_WORD: Record<string, string> = { proposed: 'Proposed', queued: 'Queued', active: 'Active', stalled: 'Stalled', paused: 'Paused', complete: 'Complete' };
 
 function ScaleBar({ s, palette }: { s: LegendScale; palette: PaletteId }) {
   const stops = palette === 'pattern-only' ? ['#2a2620', '#8a8070', '#eee7d7'] : palette === 'high-contrast' ? ['#000000', '#FFD400', '#FFFFFF'] : s.stops;
@@ -33,13 +31,16 @@ function PlanList({ plans }: { plans: readonly UiPlanLine[] }) {
   if (plans.length === 0) return <p class="ov-muted">No plan is open.</p>;
   return (
     <ul class="ov-plans" data-testid="legend-plans">
-      {plans.map((p) => (
-        <li key={p.id} data-plan={p.id} data-status={p.status}>
-          <span class="ov-plan-name">{p.kind === 'chamber' ? chamberWord(p.chamberType ?? 'general') : p.kind.charAt(0).toUpperCase() + p.kind.slice(1)} {p.id}</span>
-          <span class="ov-plan-status">{p.source === 'architect' && p.status === 'proposed' ? 'Architect' : STATUS_WORD[p.status] ?? p.status}{p.status === 'active' ? ` ${Math.round(p.progress * 100)} %` : ''}</span>
-          {p.status === 'stalled' && p.blockedReason && <span class="ov-plan-reason"><Icon name="status-warn" size={14} decorative /> {BLOCKED_WORD[p.blockedReason] ?? p.blockedReason}</span>}
-        </li>
-      ))}
+      {plans.map((p) => {
+        const w = planStatusWords(p, plans);
+        return (
+          <li key={p.id} data-plan={p.id} data-status={p.status} data-shown={w.status}>
+            <span class="ov-plan-name">{p.kind === 'chamber' ? chamberWord(p.chamberType ?? 'general') : p.kind.charAt(0).toUpperCase() + p.kind.slice(1)} {p.id}</span>
+            <span class="ov-plan-status">{w.status}</span>
+            {w.reason && <span class={w.warn ? 'ov-plan-reason' : 'ov-plan-reason ov-plan-wait'}>{w.warn && <Icon name="status-warn" size={14} decorative />} {w.reason}</span>}
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -8,7 +8,7 @@ export interface LifecycleHost {
   readonly session: GameSession | null;
   readonly realtime: boolean;
   readonly mode: GameMode;
-  readonly opts: { testMode: boolean };
+  readonly opts: { testMode: boolean; fixedTicks?: boolean };
   readonly settings: { get(): { camera: { reducedMotion: boolean } } };
   command(cmd: Command): unknown;
   possess(target: number | PossessRole): unknown;

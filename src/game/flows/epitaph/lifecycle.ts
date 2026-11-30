@@ -26,7 +26,9 @@ export class LifecycleFlows implements LineageActions {
 
   attach(session: GameSession): void {
     this.session = session;
-    this.lineage.attach(session.sim, Date.now());
+    // the colony's lineage record id carries the wall clock (lineage.ts); under the deterministic test clock it is fixed, so two runs of one
+    // script give the same state hash (app-qa item 1: title-to-25 runs differed in progression.lineage.colonyRecordId alone)
+    this.lineage.attach(session.sim, this.host.opts.fixedTicks ? 0 : Date.now());
     this.winter.attach(session);
     this.flight.attach(session);
     this.epitaph.attach(session);

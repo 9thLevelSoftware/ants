@@ -42,17 +42,33 @@ export function helpers({ page, shot, log, wait }, result) {
   return { g, expect, summary, view, phase, render, step, visible, frames, bu, beat, shot, log };
 }
 
-/** An observer pose `back` BU from point m and `up` BU above it with a clear line of sight (plants, stones, walls). */
+/**
+ * An observer pose `back` BU from point m and `up` BU above it with a clear line of sight (walls, the ground) and no plant stem or
+ * stone across the lens: no primitive within 4 BU of the camera, within 2.5 BU of the near 60 % of the line of sight or 1 BU of the rest,
+ * and no plant standing within 3 BU of it (app-qa item 8: on seed 3 beat 22's pose had a stem across the right of the frame; the field the
+ * line test reads holds no plants).
+ */
 export async function clearPose(h, m, up, back) {
   return h.g(({ m, up, back }) => {
     const gm = window.__game, bu = gm.query.world().bu;
+    // plants stand up from their world object's position: a stem within 3 BU (horizontally) of the line of sight crosses the picture
+    const plants = (gm.query.plants?.() ?? []).filter((p) => p.pos).map((p) => p.pos);
+    const stemNear = (a) => plants.some((p) => {
+      const dx = m.x - a.x, dz = m.z - a.z, L2 = dx * dx + dz * dz || 1;
+      const t = ((p.x - a.x) * dx + (p.z - a.z) * dz) / L2;
+      if (t < -0.05 || t > 0.95) return false;
+      return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z) < 3 * bu;
+    });
     for (let k = 0; k < 24; k++) {
       const th = (k / 24) * 2 * Math.PI;
       const a = { x: m.x + Math.cos(th) * back * bu, y: m.y + up * bu, z: m.z + Math.sin(th) * back * bu };
       let clear = true;
+      if (gm.query.dig(a.x, a.y, a.z, 4 * bu).prim !== null || stemNear(a)) clear = false;
       for (let i = 0; i < 48 && clear; i++) {
         const t = (i / 48) * (1 - bu / Math.hypot(a.x - m.x, a.y - m.y, a.z - m.z));
-        if (gm.query.field(a.x + (m.x - a.x) * t, a.y + (m.y - a.y) * t, a.z + (m.z - a.z) * t).f < 0.3 * bu) clear = false;
+        const x = a.x + (m.x - a.x) * t, y = a.y + (m.y - a.y) * t, z = a.z + (m.z - a.z) * t;
+        // near the lens a thin stem already fills the frame's side: a wider berth over the first 60 % of the line
+        if (gm.query.field(x, y, z).f < 0.3 * bu || gm.query.dig(x, y, z, (t < 0.6 ? 2.5 : 1) * bu).prim !== null) clear = false;
       }
       if (clear) return { a, l: m };
     }

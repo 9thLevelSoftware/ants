@@ -8,7 +8,7 @@ an ephemeral port and its own browser.
 node tools/harness/play.mjs --root <dir containing index.html>
      [--query "test=1&seed=7"] [--script <file.mjs>] [--out <dir>]
      [--width 1280] [--height 720] [--timeout 60000] [--static]
-     # extras: --mount /sub/dir/  --no-ready  --script-timeout ms  --ignore <regex>  --channel chromium  --dpr 1  --verbose
+     # extras: --mount /sub/dir/  --no-ready  --script-timeout ms  --ignore <regex>  --channel chromium  --dpr 1  --verbose  --real-clock
 ```
 
 | Option | Meaning |
@@ -16,7 +16,8 @@ node tools/harness/play.mjs --root <dir containing index.html>
 | `--root` | Directory with `index.html`. Default mode serves it with a programmatic **Vite dev server** (TypeScript/TSX and bare imports such as `three` work, no build). If `<root>/vite.config.*` exists it is used. |
 | `--static` | Serve the directory as plain static files (use for `vite build` output). |
 | `--mount /a/b/` | With `--static`: serve the directory *under that URL prefix only*. Proves a build works from a sub-path (root-absolute URLs 404). |
-| `--query` | Query string appended to the page URL (`test=1&seed=7&quality=low`). |
+| `--query` | Query string appended to the page URL (`test=1&seed=7&quality=low`). A query with `test=1` gets `fixedTicks=1` added (the deterministic test clock, `src/game/Game.ts` `GameOptions.fixedTicks`) unless it names `fixedTicks` itself. |
+| `--real-clock` | Do not add `fixedTicks=1`: the game loop keeps its wall-clock frame time and tick budget (as players have it). |
 | `--script` | `.mjs` whose default export is `async ({ page, shot, log, wait, url, context, browser, out, query, root }) => result`. |
 | `--out` | Screenshot directory. Default `test-output/play-<timestamp>-<pid>/` (git-ignored). |
 | `--no-ready` | Do not wait for `window.__ready === true`. |

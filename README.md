@@ -86,6 +86,8 @@ node tools/harness/play.mjs --root . --query "test=1&seed=1&autostart=1&quality=
 
 Software rendering is slow (seconds per frame): the smoke script above took about 3 minutes on a loaded machine. Step the simulation with the `window.__game` debug API instead of waiting in real time. Run one harness at a time. Options and the script contract: `tools/harness/README.md`.
 
+**Repeatable runs.** The harness adds `fixedTicks=1` to every query with `test=1` (pass `--real-clock`, or put `fixedTicks=0` in the query, to leave it out). With it the same script from the same save gives the same game, tick for tick: every frame counts as 1/60 s whatever the wall clock says, real-time play (`__game.realtime(true)`) runs the speed's nominal ticks per frame with no time budget, and the walkers' level-of-detail observer follows the simulation (the possessed or followed ant, the colony view's target, the free camera's own aim) instead of the last drawn camera. Without it two runs of `tests/e2e/firstplay.mjs` from one save differed from the first scripted walk on (the camera's follow point is refreshed only when the browser draws a frame). Players' builds never set it.
+
 ## Build
 
 ```
@@ -121,6 +123,7 @@ Given after `?` and joined with `&`. They exist so that scripted runs are fast a
 | `nodownload=1` | | Pretend file downloads are blocked, to test the copy-and-paste export. |
 | `nowebgl=1` | | Pretend WebGL2 is missing, to test the "unsupported" screen. |
 | `audio=on` | | Force audio on in test mode. |
+| `fixedTicks=1` | | With `test=1` only: the deterministic test clock (see "Repeatable runs" above). The harness adds it to `test=1` queries. |
 
 Source: `src/game/flags.ts`, `src/render/app/flags.ts`, `src/game/title/titleHost.ts`, `src/game/save/install.ts`, `src/audio/gameAudio.ts`.
 

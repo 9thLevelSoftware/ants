@@ -134,6 +134,41 @@ export const BLOCKED_WORD: Readonly<Record<string, string>> = {
   'foreign-contact': 'Rival workers nearby', invalidated: 'The wall changed', cap: 'Too many plans',
 };
 
+/** The fields of a plan line its status words depend on. */
+export interface PlanStatusLike {
+  id: number;
+  status: string;
+  source?: string;
+  blockedReason: string | null;
+  progress?: number;
+}
+
+const PLAN_STATUS_WORD: Readonly<Record<string, string>> = {
+  proposed: 'Proposed', queued: 'Queued', active: 'Active', stalled: 'Stalled', paused: 'Paused', complete: 'Complete',
+};
+/** A plan whose turn has not come: the colony's diggers are on another plan (app-qa item 3a; words in src/content/text). */
+export const WAITING_WORD = PLAN_WAITING_WORD;
+export const WAITING_REASON = PLAN_WAITING_REASON;
+
+/**
+ * A plan the nest module marks stalled for 'no-diggers' while another plan of the colony is being dug: diggers work
+ * one plan at a time, so the second plan's slots stay empty past the stall debounce (early-growth D item 6). It is
+ * waiting its turn, not stuck; "Stalled" only when no plan of the colony is being dug.
+ */
+export function waitingForDiggers(p: PlanStatusLike, plans: readonly PlanStatusLike[]): boolean {
+  return p.status === 'stalled' && p.blockedReason === 'no-diggers' && plans.some((q) => q.id !== p.id && q.status === 'active');
+}
+
+/** Status word, reason line and warning mark of a plan in the dig-plans legend. */
+export function planStatusWords(p: PlanStatusLike, plans: readonly PlanStatusLike[]): { status: string; reason: string | null; warn: boolean } {
+  if (waitingForDiggers(p, plans)) return { status: WAITING_WORD, reason: WAITING_REASON, warn: false };
+  if (p.source === 'architect' && p.status === 'proposed') return { status: 'Architect', reason: null, warn: false };
+  const word = PLAN_STATUS_WORD[p.status] ?? p.status;
+  const status = p.status === 'active' ? `${word} ${Math.round((p.progress ?? 0) * 100)} %` : word;
+  if (p.status === 'stalled' && p.blockedReason) return { status, reason: BLOCKED_WORD[p.blockedReason] ?? p.blockedReason, warn: true };
+  return { status, reason: null, warn: false };
+}
+
 /** Overlay state rules: turning one exclusive overlay on turns the other exclusive ones off; scent is independent. */
 export interface OverlaySet {
   scent: boolean;
@@ -166,3 +201,4 @@ export function isActive(s: OverlaySet, id: OverlayId): boolean {
 export function shownLegends(s: OverlaySet, digToolActive: boolean): OverlayId[] {
   return OVERLAY_IDS.filter((id) => isActive(s, id) || (id === 'dig-plans' && digToolActive));
 }
+import { PLAN_WAITING_REASON, PLAN_WAITING_WORD } from '@/content/text';

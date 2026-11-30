@@ -49,12 +49,15 @@ export default async ({ page, shot, log, wait }) => {
   await g(() => window.__game.newGame({ seed: 5, testWorld: { features: 'all', nest: 'small', workers: 12 } }));
   await g(() => window.__game.command({ type: 'openingSkipIntro' }));
   await step(1);
-  // the test world (sim testkit makeTestSim) starts after the founding but leaves player.opening un-done; cheat.completeFounding does not finish the opening
-  // there (app-seams-4: the opening stayed un-done and the alert card of section 2 never showed): the stand-in is the direct write; PANELS_STRICT=1 fails on it
-  const opening = await sim((sm) => sm.state.player.opening && !sm.state.player.opening.done);
-  if (opening) {
-    standIn('hand-over', 'opening.done is written directly (the test world starts after the founding)');
-    await sim((sm) => { sm.state.player.opening.done = true; });
+  // the test world (sim testkit makeTestSim) starts after the founding but leaves player.opening un-done; cheat.completeFounding finishes it there
+  // as the game's hand-over does (early-growth B5: phase handover, then done), so no direct write is needed any more (app-qa)
+  if (await sim((sm) => sm.state.player.opening && !sm.state.player.opening.done)) {
+    await g(() => window.__game.cheat.completeFounding(12));
+    for (let i = 0; i < 40 && await sim((sm) => sm.state.player.opening && !sm.state.player.opening.done); i++) {
+      for (const id of ['founding-continue', 'founding-stay']) if (await count(`[data-testid="${id}"]`)) await q(`[data-testid="${id}"]`).first().click();
+      await step(50);
+    }
+    if (await sim((sm) => sm.state.player.opening && !sm.state.player.opening.done)) standIn('hand-over', 'cheat.completeFounding did not finish the test world opening');
   }
   await g(() => window.__game.release());
   await step(2);
@@ -119,14 +122,22 @@ export default async ({ page, shot, log, wait }) => {
   }
   // --- 2. alert click-through (GDD 08 App. E check 11) -------------------------------------------------------------------
   if (run('alert')) {
-    const target = nestBefore.chambers.find((c) => c.type === 'nursery') ?? nestBefore.chambers[0];
-    standIn('alert-with-focus', 'an alert linked to diag-nest-space with a chamber focus is written into progression.alerts');
-    await sim((sm, c) => {
-      sm.state.progression.alerts.push({
-        id: 900, kind: 'nest-crowded', level: 'notice', subjectId: c.id, title: 'Nest crowded', cause: 'nursery near capacity', focus: { kind: 'chamber', id: c.id, pos: { ...c.center } },
-        diagnosticId: 'diag-nest-space', raisedTick: sm.state.tick, updatedTick: sm.state.tick, count: 1, acknowledged: false,
-      });
-    }, target);
+    // the nest is crowded the way a colony crowds it: many workers in one room; diag-nest-space raises nest-crowded with the chamber it is about
+    // (early-growth B4) - no alert is written by hand any more (app-qa)
+    const room = nestBefore.chambers.find((c) => c.type === 'nursery') ?? nestBefore.chambers[0];
+    const extraIds = await g((c) => {
+      const gm = window.__game, before = new Set(gm.query.ants().map((a) => a.id));
+      gm.cheat.spawnAnts(120, 'worker', 'rest', c.center, 5);
+      return gm.query.ants().filter((a) => !before.has(a.id)).map((a) => a.id);
+    }, room);
+    let alert = null;
+    for (let i = 0; i < 40 && !alert; i++) {
+      await step(150);
+      alert = await sim((sm) => { const a = sm.state.progression.alerts.find((x) => x.kind === 'nest-crowded' && x.focus); return a ? JSON.parse(JSON.stringify(a)) : null; });
+    }
+    if (!alert) standIn('alert-with-focus', 'no nest-crowded alert with a chamber focus after crowding the nest with 120 workers');
+    const target = nestBefore.chambers.find((c) => c.id === alert?.focus?.id) ?? (await g(() => window.__game.query.nest()[0])).chambers.find((c) => c.id === alert?.focus?.id) ?? room;
+    result.checks.crowdedAlert = alert ? { tick: alert.raisedTick, focus: alert.focus.id, cause: alert.cause } : null;
     await refresh();
     await wait(300);
     await pic('04-alert-card-1280');
@@ -157,7 +168,8 @@ export default async ({ page, shot, log, wait }) => {
     await pic('05-alert-through-1280');
     ok('alertClickThrough', { view: cam.view, distBu: +dist.toFixed(3), planeRelBu: +rel.toFixed(2), visible: true });
     await closeAll();
-    await sim((sm) => { sm.state.progression.alerts = sm.state.progression.alerts.filter((a) => a.id !== 900); });
+    await g((ids) => { for (const a of ids) window.__game.cheat.kill(a, 'cheat'); }, extraIds);
+    await step(2);
     await g(() => window.__hud.game.setView('observer'));
     await step(2);
 

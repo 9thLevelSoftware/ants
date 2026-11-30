@@ -11,6 +11,8 @@ export interface GameFlags {
   forceDebugRender: boolean;
   /** Pretend WebGL2 is missing (verifies the unsupported screen). */
   noWebgl: boolean;
+  /** ?fixedTicks=1 with ?test=1: the deterministic test clock (Game options fixedTicks); ignored without test=1. */
+  fixedTicks: boolean;
   /** Options for the autostarted (or first) new game. */
   newGame: NewGameOptions;
 }
@@ -33,5 +35,6 @@ export function parseGameFlags(search: string): GameFlags {
   return {
     test: r.test, quality: r.quality, post: r.post, autostart: q.get('autostart') === '1',
     forceDebugRender: q.get('render') === 'debug', noWebgl: q.get('nowebgl') === '1', newGame: opts,
+    fixedTicks: r.test && q.get('fixedTicks') === '1',
   };
 }

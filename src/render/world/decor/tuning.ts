@@ -170,6 +170,12 @@ export const DRAPE = {
  * by `shadowAlpha` at the margin, falling off over `shadowReachUv` card units): a dithered discard read as black pepper
  * between the lobes (review of look-pass 3). Every number of the leaf's look lives here, the shader only reads them.
  */
+/**
+ * The night leaf measurement of app-qa item 7 (22:00 clear, observer low, medium quality, relative luminance of the frame): the cream fresh
+ * leaf at night albedo `at`, and the soil beside it. The night albedo keeps a leaf at most `maxRatio` x the soil.
+ */
+export const NIGHT_LEAF_MEASURE = { at: 0.18, leaf: 0.14, soil: 0.032, maxRatio: 1.3 } as const;
+
 export const DECOR_LEAF = {
   /** Brightening of the cut margin (the alpha band [edgeBand0, edgeBand1] rising, falling to edgeBand2). */
   edgeLight: 0.45, edgeBand: [0.5, 0.56, 0.7],
@@ -186,8 +192,12 @@ export const DECOR_LEAF = {
    * not the dry one: the first pass varied only `dry` (0.04 to 0.10 read alike) and wrongly blamed an unknown floor. Same frame, 22:00 clear, observer low, medium
    * (`test-output/app4-review/leaf`, `leaf2`): fresh 0.40 and 0.25 two cream leaves brighter than the soil; 0.18 a grey leaf a little under the soil's level that
    * can still be read as a leaf; 0.10 a leaf you can hardly find.
+   * app-qa item 7 (re-measured on the tree after look pass 6 and app-seams-4, `test-output/app-qa/night-before`, `night-diag`): at 22:00 clear,
+   * observer low, medium, the cream leaf by the grass read 0.14 relative luminance against the soil's 0.032 (4.4 x) with fresh 0.18; with
+   * the draped leaves hidden or at 0.01 it is gone (the leaf is this material, nothing else). The leaf's luminance follows this factor about
+   * linearly, so fresh 0.05 / dry 0.045 bring it to about 1.2 x the soil (NIGHT_LEAF_MEASURE, nightLeaf.test.ts). Ground exposure unchanged.
    */
-  nightAlbedo: { dry: 0.15, fresh: 0.18 },
+  nightAlbedo: { dry: 0.045, fresh: 0.05 },
   /**
    * Look pass 4: detail made in the shader because the scan (256 texels a leaf) is a flat blur at an ant's eye. Distances in mm
    * (full detail up to [0], gone by [1]); the outline warp (card units, noise cells per mm); serration of the margin (alpha units);

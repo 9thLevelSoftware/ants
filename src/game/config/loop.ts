@@ -12,6 +12,14 @@ export const MAX_CATCHUP_TICKS = 20;
 /** Fallback tick cap when no clock is available (GDD 06 §4.4). */
 export const MAX_TICKS_PER_FRAME_NO_CLOCK = 4;
 
+/**
+ * Deterministic test clock (?test=1&fixedTicks=1, app-qa): every real frame counts as this long, whatever the wall
+ * clock says, and the sim runs speed x this / TICK_SECONDS ticks per frame with no budget. Test runs only.
+ */
+export const FIXED_FRAME_DT_S = 1 / 60;
+/** Ticks per frame of a skipped founding time-lapse under the deterministic test clock. */
+export const FIXED_LAPSE_SKIP_TICKS = 300;
+
 /** Effective-speed EMA window (real s) and the step-down rule (GDD 06 §4.4). */
 export const EFFECTIVE_SPEED_TAU_S = 3;
 export const STEP_DOWN_RATIO = 0.85;
