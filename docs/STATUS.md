@@ -2077,3 +2077,33 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
   draw calls - for the perf task.
 - Review: pass-with-minor (1 major: night leaves turned to black holes) -> fix pass done. `reviews/app-qa.json`.
 - Next (HANDOFF §6): republish the build, then species viability.
+
+
+### Nov 30 ~12:35 UTC — playable build republished
+- Portable build from main after app-qa (verify:portable OK: sandboxed iframe boots, renders, packs load). Published as a
+  new private version of the same artifact: https://claude.ai/artifact/UN4he4cpvfLj687nUN4BMF, version
+  `1796042129-1ebd` (only the main bundle and index.html changed; packs identical). Supersedes the Nov 27 version.
+- Started: species viability. Baseline: 3 species x 5 archetypes x 2 seeds to winter on the current tree
+  (`test-output/species/base`).
+
+
+## PAUSED Nov 30 ~15:00 UTC at the user's request — everything committed on `species-viability` (PR)
+- **Species baseline** (main 7b95086, 3 species x 5 archetypes x 2 seeds to Winter 1, `test-output/species/base`):
+  harvester founding fails (0-1 first workers of 5-8, 10 of 10 not viable); leafcutter hands over 4-6 of 8-14 and barely
+  forages (4-7 workers at winter vs y1 target 100-300; "viable" only because nothing dies); carpenter closest (10-14
+  first workers, 0-11 at winter of y1 target 6-12; seed 1 fails everywhere).
+- **species-carpenter-viability** (spec `docs/design/tasks/species-carpenter-viability.md`, report
+  `...-report.md`): implementation done, **NOT YET REVIEWED**. Six defects fixed with red tests (wood chamber humidity,
+  no pooled rain in wood nests, unplug pellets as frass, winter worker C need per living castes - Lasius unchanged at
+  0.08, tamp passage sized from living castes, return to a side entrance). Lasius sweep from the final tree: 15 of 15,
+  258, all 15 end states identical to before. **Bar not met**: woodland-edge 1 of 3, suburban-garden 1 of 3 viable
+  (playground-park and kitchen-door 3 of 3); the colonies now carry their larvae into winter (98 vs 35) and winter
+  carbohydrate falls short of R27 on woodland-edge. Verdicts flip with small changes (chaotic). Fixes 4-6 touch shared
+  code: harvester / leafcutter not re-measured.
+- **To resume:** (1) independent review of the carpenter diff (since ed2b6e9) - run the review the same way as for
+  app-qa (reviewer runs tests itself, refutes the report), then a fix pass; (2) integrator decision on the carpenter
+  winter-carbohydrate shortfall (rule or defect: larval C digestion without pupation, uncounted crop / gut C); (3)
+  re-measure harvester and leafcutter on the new tree, then their tasks (harvester founding first); (4) after species:
+  perf (GPU now available; first numbers in app-qa-report), Stage 2/3 gate, GDD amendments, final report.
+- Open from app-qa (`app-qa-report.md`): "Drink sugar" prompt through soil (sim), outcome card seeds 1/3, water items,
+  beat-22 stem, wall-time e2e scripts unchecked under the fixed clock.

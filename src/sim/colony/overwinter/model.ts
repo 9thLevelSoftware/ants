@@ -25,6 +25,11 @@ export interface WinterParams {
   lossMult: number;
   /** `diff.winterQueenDeathP`. */
   queenDeathP: number;
+  /**
+   * C per worker per winter day at fMet 1 (default WINT_C_PER_WORKER, the reference worker's resting upkeep): GDD 06
+   * §6's "0.08 C/GD per resting worker" is the species' own resting worker (winterWorkerC, begin.ts).
+   */
+  workerC?: number;
   /** Fungal outbreak chance per winter (default P_WINTER_FUNGUS; tests pin it to 0). */
   pFungus?: number;
   /** Flood factor k (default WINT_FLOOD_K; tests pin it to 0). */
@@ -101,9 +106,12 @@ export function metFactor(p: WinterParams, tCluster: number): number {
   return p.metBase * Math.pow(p.q10, (tCluster - WINT_MET_REF_C) / 10);
 }
 
-/** C need of one winter day, loads: `(N 0.08 + 0.30 + 0.02 larvae) fMet` (queen term only while she lives). */
-export function dayNeedC(workers: number, larvae: number, queen: boolean, fMet: number): number {
-  return (workers * WINT_C_PER_WORKER + (queen ? WINT_C_QUEEN : 0) + WINT_C_PER_LARVA * larvae) * fMet;
+/**
+ * C need of one winter day, loads: `(N workerC + 0.30 + 0.02 larvae) fMet` (queen term only while she lives); workerC
+ * is the species' resting worker upkeep (0.08 for the reference worker, GDD 06 §6).
+ */
+export function dayNeedC(workers: number, larvae: number, queen: boolean, fMet: number, workerC = WINT_C_PER_WORKER): number {
+  return (workers * workerC + (queen ? WINT_C_QUEEN : 0) + WINT_C_PER_LARVA * larvae) * fMet;
 }
 
 /** P need of one winter day, loads: `(0.10 + 0.01 larvae) fMet`. */
@@ -180,7 +188,7 @@ export function sparedWorkersFood(out: WinterOutcome, w0: number, p: WinterParam
   const spareShare = modelLost > 0 ? Math.max(0, 1 - keptLost / modelLost) : 0;
   for (const d of out.days) {
     const spared = Math.max(0, w0 - d.workers) * spareShare;
-    extra += spared * WINT_C_PER_WORKER * metFactor(p, d.tMean);
+    extra += spared * (p.workerC ?? WINT_C_PER_WORKER) * metFactor(p, d.tMean);
     cum.push(extra);
   }
   return cum;
@@ -227,7 +235,7 @@ export function runWinterModel(input: WinterInput, p: WinterParams, rng: RngStat
     let beat = input.frost[g] ? 'frost' : input.rainMm[g] > 0 ? 'rain' : '';
     const fMet = metFactor(p, tMean);
     // consumption
-    const needC = dayNeedC(young + old, L, queen, fMet);
+    const needC = dayNeedC(young + old, L, queen, fMet, p.workerC);
     const needP = dayNeedP(L, queen, fMet);
     const shortC = needC > 0 && C < needC ? 1 - C / needC : 0;
     const shortP = needP > 0 && P < needP ? 1 - P / needP : 0;

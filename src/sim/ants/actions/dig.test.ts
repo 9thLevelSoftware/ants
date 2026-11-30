@@ -174,4 +174,26 @@ describe('seal-entrance / unseal-entrance', () => {
     expect(sim.stores.items.get(ant.carry.id)?.kind).toBe('soil-pellet');
     expect(canDo(sim, ant, 'unseal-entrance', { kind: 'entrance', id: e.id, pos: e.pos }).reason).toBe('no-target');
   });
+
+  it('unseal at an opening in wood yields frass, as a dig-bite in wood does (GDD 03 §1.3; species-carpenter-viability)', () => {
+    const { sim } = setup();
+    const bu = sim.world.bu;
+    const e = addEntrance(sim, 50 * bu, 50 * bu);
+    e.status = 'sealed';
+    e.plugVoxelCount = 1;
+    const field = sim.field as { materialAt: (p: unknown) => string };
+    const materialAt = field.materialAt;
+    field.materialAt = () => 'wood-decayed';
+    try {
+      const ant = worker(sim, 50, 50);
+      ant.pos.y = -1.5 * bu;
+      expect(begin(sim, ant, 'unseal-entrance', null)).toBe(true);
+      step(sim, 5);
+      const it = sim.stores.items.get(ant.carry.id);
+      expect(it?.kind).toBe('frass');
+      expect(it?.material).toBe('wood-decayed');
+    } finally {
+      field.materialAt = materialAt;
+    }
+  });
 });
