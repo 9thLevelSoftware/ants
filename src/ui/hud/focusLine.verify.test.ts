@@ -6,7 +6,7 @@ import { makeTestSim } from '@/sim/testing';
 import { TICKS_PER_DAY } from '@/sim/time';
 import type { AimId, Sim } from '@/sim/types';
 import { focusAimOf } from '@/game/uiBridge/hudSlices';
-import { FOCUS_LINE_REAL_S, FocusLineClock } from './focusLine';
+import { FOCUS_LINE_REAL_S, FocusLineClock } from './focusLineClock';
 
 function simPastNewColony(): Sim {
   const sim = makeTestSim({ nest: 'small', workers: 2 });

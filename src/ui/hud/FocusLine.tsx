@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { aimLine } from '../panels/journal/timeline';
 import { journalTab, openBook } from '../panels/wiring/state';
 import { uiPrefs } from '../styles/prefs';
-import { FocusLineClock } from './focusLine';
+import { FocusLineClock } from './focusLineClock';
 import { focusAimSlice } from './slices';
 
 export function FocusLine() {

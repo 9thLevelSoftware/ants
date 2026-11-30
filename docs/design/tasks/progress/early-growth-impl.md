@@ -93,3 +93,5 @@ A1 finish measurement (exact repro from days.save; seeds 1,3); A2 fix; A3 bars; 
 - 17:48Z FINAL b-s2h: PASS brood 11/18/13.
 - 17:58Z FINAL b-s3h: PASS brood 11/16/14. Full seed 1 run (b-s1fullh) running.
 - INTEGRATOR NOTE 18:03Z: ruling 1 at the tail of the spec - restate burst26.verify (seeds 5-8, mean <= 1250, each <= 1400); the floor fix stays.
+
+- INTEGRATOR NOTE 2026-11-30 01:00Z: task closed from the CLI. Ruling 1 applied; item 8 off by default (moves the sim); review fail -> fix pass done (occupancy rule, wired test); see early-growth-report.md E2 and STATUS.

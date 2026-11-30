@@ -47,7 +47,7 @@
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import { createServer as createHttpServer } from 'node:http';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -83,7 +83,8 @@ const MIME = {
 function resolvePlaywright() {
   const candidates = [PROJECT, ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean),
     '/opt/node-tools/node_modules'];
-  try { candidates.push(execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()); } catch { /* ignore */ }
+  // npm is npm.cmd on Windows: run it through the shell
+  try { candidates.push(execSync('npm root -g', { encoding: 'utf8' }).trim()); } catch { /* ignore */ }
   for (const base of candidates) {
     try {
       const req = createRequire(path.join(base, 'noop.js'));
@@ -150,6 +151,16 @@ async function startViteServer(root) {
 
 /** SIGKILL every descendant process of this node process (chromium + helpers). */
 function killDescendants() {
+  if (process.platform === 'win32') {
+    // no pgrep on Windows: list the direct children and kill each one's whole tree
+    let kids = [];
+    try {
+      kids = execFileSync('powershell', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${process.pid}").ProcessId`], { encoding: 'utf8' })
+        .split(/\s+/).filter(Boolean).map(Number);
+    } catch { /* none */ }
+    for (const k of kids) { try { execFileSync('taskkill', ['/T', '/F', '/PID', String(k)], { stdio: 'ignore' }); } catch { /* gone */ } }
+    return;
+  }
   const walk = (pid) => {
     let kids = [];
     try { kids = execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' }).split('\n').filter(Boolean).map(Number); } catch { /* none */ }

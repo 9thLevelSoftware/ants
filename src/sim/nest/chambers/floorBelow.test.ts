@@ -30,6 +30,30 @@ describe('findRestingChamber on a floor below the chamber record', () => {
     expect(findRestingChamberImpl(sim, p)?.id).toBe(nursery.id);
   });
 
+  // Review of the close (decision): the mouth of a passage that leaves the room downward at a slope is part of the room
+  // within CHAMBER_FLOOR_BELOW_BU (2 BU) under the record and inside its footprint - brood put down there rests in the
+  // room, as on a sagging floor; deeper down the same passage it does not.
+  it('the mouth of a sloped passage leaving the room floor rests in the room near the record, not further down', () => {
+    const { sim, nursery, bu, px, pz } = sagged();
+    const v = sim.carve.voxel;
+    // a passage 0.8 BU wide leaving the pit and stepping down under the room toward its middle (inside the footprint)
+    for (let s = 0; s <= 10; s++) sim.kernel.carveEllipsoid({ x: px - 1.0 * bu - s * 0.4 * bu, y: nursery.center.y - nursery.radii.y - 0.8 * bu - s * 0.4 * bu, z: pz }, { x: 0.8 * bu, y: 0.8 * bu, z: 0.8 * bu }, { force: true });
+    const recordBottom = (x: number) => { const fx = (x - nursery.center.x) / nursery.radii.x; return nursery.center.y - nursery.radii.y * Math.sqrt(Math.max(0, 1 - fx * fx)); };
+    const open = (x: number, y: number) => sim.carve.sampleAt(Math.round(x / v), Math.round(y / v), Math.round(pz / v)) >= OPEN_MIN;
+    // down from the record's bottom: through any soil above the passage, then through open space to its floor
+    const floorAt = (x: number) => { let y = recordBottom(x), n = 0; while (!open(x, y) && n++ < 20) y -= v; while (open(x, y)) y -= v; return y + 0.75 * v; };
+    let near = null as null | { x: number; y: number; z: number }, deep = null as null | { x: number; y: number; z: number };
+    for (let x = px - 1.0 * bu; x > px - 6 * bu; x -= 0.25 * bu) {
+      const p = { x, y: floorAt(x), z: pz }, gap = recordBottom(x) - p.y;
+      if (!near && gap > 0.8 * bu && gap < 1.8 * bu && !findChamberAtImpl(sim, p)) near = p;
+      if (!deep && gap > 2.6 * bu) deep = p;
+    }
+    expect(near, 'a passage-floor point 0.8-1.8 BU under the record').not.toBeNull();
+    expect(findRestingChamberImpl(sim, near!)?.id).toBe(nursery.id);
+    expect(deep, 'a passage-floor point over 2.6 BU under the record').not.toBeNull();
+    expect(findRestingChamberImpl(sim, deep!)?.id).not.toBe(nursery.id);
+  });
+
   it('not through soil, not in a passage going on down, not outside the footprint', () => {
     const { sim, nursery, bu, px, pz, bottom } = sagged();
     // beside the pit: solid soil between the point and the floor

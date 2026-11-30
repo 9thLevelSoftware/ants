@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UiFocusAim } from '../api';
-import { FOCUS_LINE_REAL_S, FocusLineClock } from './focusLine';
+import { FOCUS_LINE_REAL_S, FocusLineClock } from './focusLineClock';
 
 const aim = (id: string, newColony = false): UiFocusAim => ({ id, species: 'lasius-niger', openedTick: 0, newColony });
 

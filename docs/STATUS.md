@@ -2035,3 +2035,26 @@ flood fill shape, winter-sugar review minors, escapeDig, readersCost).
   to `tools/orchestration/`; browser hand-over saves to `docs/handoff/saves/`.
 - 18:16 UTC sweep2 (final early-growth tree, cad68966, fresh foundings) finished: **viable 15 of 15, 3 of 3 per
   archetype, workers at winter 256** (bar 251); R19 4 of 7. Table `docs/handoff/early-growth-sweep2-table.md`.
+
+
+### Nov 30 ~01:00 UTC — early-growth CLOSED (CLI, user's Windows machine); branch `early-growth-close`
+- Resumed from HANDOFF §5 on the user's machine (Windows 11, Node 26, 32 cores, RTX 4070). Headless runs are
+  bit-identical with the cloud box (burst26 seeds, the long-run colonies' year one = sweep2). Windows portability:
+  focusLine module rename (case collision broke typecheck and the HUD's focus line on Windows), play.mjs Playwright
+  resolution and process-tree kill, run queues.
+- Ruling 1 applied (burst26.verify seeds 5-8: 1300 / 1100 / 1100 / 1000; red with round 12's rule off).
+- **Browser runs are not reproducible run to run** (ticks per frame from a wall-clock budget; time-lapse on a real-time
+  budget): each run is one sample; reported k of n. Closing tree: growth check resumed 9 of 9, uninterrupted title to
+  25 2 of 2; earlier tree 8 of 9 (seed 2 once, protein laying gate) and 3 of 3. firstplay beat 16 steering fixed
+  (assertion unchanged; failing state reproduced and passed). App QA owns a fixed-ticks harness mode.
+- **Long runs measured** (the fixes act at any age): base 6843e8b reproduces winter-sugar close 2 exactly (114 at
+  winter 2). Switch-off arms showed item 8 (flood order inside a layer) moves the sim -> **switched off by default**
+  (not delivered; visual owner). Closing tree: year one 15 of 15, 3 of 3 per archetype, 258 workers, R19 4 of 7; five
+  long runs R22 5/5, R34 4/5, R27 4/5, workers at winter 2 98 (base 114); all 15 to day 40: 295 vs base 324 (-9 %,
+  9 lower / 3 higher / 3 equal, p ~ 0.15) - **fix 2's cost, kept and owned** (follow-up named in the report).
+- Review: **fail** (4 major); fix pass: fix 2 wired test through real ports, occupancy counts brood by the resting
+  rule (behaviour-neutral on all 15 long runs), sloped passage mouth decided, closing-tree browser runs, report restated.
+  `reviews/early-growth.json`, report `early-growth-report.md` (E2).
+- New / still open: suburban-garden #1's queen lays nothing in year two on every tree (base too); nest/architect/layout
+  perf bound intermittent on this machine (fails on the base tree too); escapeDig and readersCost.verify reds unchanged.
+- Next (HANDOFF §6): app QA.

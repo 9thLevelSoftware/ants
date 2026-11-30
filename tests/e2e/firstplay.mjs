@@ -636,12 +636,16 @@ async function colonyBeats(h, result, { page, click, done, log }) {
   const rooms = (await nestOf(h)).chambers;
   const room = rooms.find((c) => c.type === 'food') ?? rooms.find((c) => c.type !== 'founding') ?? rooms[0];
   expect(room, 'the nest has no chamber to unload in');
-  let lastPos = null, stuck = 0;
+  let lastPos = null, stuck = 0, aboveRoom = false;
   for (let i = 0; i < 40; i++) {
     const a = await g((id) => window.__game.query.ant(id), worker);
     if (a.cropC < after.c * 0.5) break;
     const p = (await summary()).possessed.pos, d = Math.hypot(room.center.x - p[0], room.center.z - p[2]);
-    if (a.nestId < 0 || d > 0.8 * bu) {
+    // above the room counts as not there yet once an unload there was refused: in one seed-1 title-to-25 run on the final tree
+    // she stood 1 mm off its centre but 17 mm over its roof, and every unload was refused (not-allowed-here) because the walk
+    // stopped on the horizontal distance alone. Only after such a refusal, so runs that unload at once keep their path.
+    const deep = p[1] <= room.center.y + (room.radii?.y ?? 3 * bu);
+    if (a.nestId < 0 || d > 0.8 * bu || (aboveRoom && !deep)) {
       // down the shaft the way the queen dug it: from the entrance along the horizontal heading to the room (a walk straight at the
       // room centre crosses the ground above it instead); when she has not moved since the last round, a sidestep to unblock her
       const dx = room.center.x - ent.pos.x, dz = room.center.z - ent.pos.z, n = Math.hypot(dx, dz) || 1;
@@ -651,7 +655,6 @@ async function colonyBeats(h, result, { page, click, done, log }) {
       if (a.nestId < 0) await steerTo(h, ent.pos.x, ent.pos.z, 0.5 * bu, 60);
       const turn = [0, 0.7, -0.7, 1.4, -1.4, Math.PI][stuck % 6], c = Math.cos(turn), sn = Math.sin(turn);
       const hx = dx / n, hz = dz / n;
-      const deep = p[1] <= room.center.y + (room.radii?.y ?? 3 * bu);
       for (let k = 0; k < 12; k++) {
         if (deep) await steerTo(h, room.center.x, room.center.z, 0.5 * bu, 3); // in the room: straight at its centre
         else await walkDir(h, 3, { x: hx * c - hz * sn, y: 0, z: hx * sn + hz * c });
@@ -662,6 +665,7 @@ async function colonyBeats(h, result, { page, click, done, log }) {
     await step(40);
     if (process.env.FIRSTPLAY_DEBUG) log('unload', i, JSON.stringify(await g((id) => { const gm = window.__game, w = gm.query.ant(id); return { crop: w.cropC + w.cropP, nest: w.nestId, pos: w.pos, ev: gm.events('action-failed', 2).map((e) => `${e.action}:${e.reason}`) }; }, worker)), JSON.stringify({ d: Math.round(d), room: room.center, radii: room.radii, stuck, type: room.type }));
     await g(() => window.__game.act({ action: 'unload-crop', phase: 'stop' }));
+    if (!deep && d <= 0.8 * bu && (await g((id) => window.__game.query.ant(id), worker)).cropC >= a.cropC) aboveRoom = true;
   }
   const delivered = await g((id) => window.__game.query.ant(id), worker);
   const g2 = await g(() => window.__game.query.growth());
