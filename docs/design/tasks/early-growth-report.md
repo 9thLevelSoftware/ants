@@ -29,8 +29,9 @@ All times UTC. No rule and no balance value of the colony economy was changed; t
    version changed it and turned tunnel floors under chambers into chamber floor: `spoilScenario.test.ts` went red).
    Test `src/sim/nest/chambers/floorBelow.test.ts`.
 
-**Bars.** Browser growth check, assertion unchanged (B): resumed from the hand-over saves 8 of 9 samples (seed 2 fails
-1 of 3 on the protein laying gate), uninterrupted title-to-25 on seed 1 3 of 3; browser runs are one chaotic sample each
+**Bars.** Browser growth check, assertion unchanged (B): on the closing tree resumed from the hand-over saves 9 of 9
+(3 of 3 per seed), uninterrupted title-to-25 on seed 1 2 of 2; on the tree before the close change 8 of 9 (seed 2 failed
+once on the protein laying gate) and 3 of 3; browser runs are one chaotic sample each
 (not reproducible, B). Fifteen-run and long-run checks: C. **Close change:** item 8 (flood order inside a layer) is
 switched off by default - it moved the colony (C).
 
@@ -117,6 +118,31 @@ the start of 8x day 2, after day 2, after day 3:
 | FINAL (h), cloud box, Nov 29 | 1 | 14, 14, 14 | 10, 18, 19 | 3.82, 9.57, 2.10 | | pass |
 | FINAL (h), cloud box, Nov 29 | 2 | 10, 10, 10 | 11, 18, 13 | | | pass |
 | FINAL (h), cloud box, Nov 29 | 3 | 10, 10, 10 | 11, 16, 14 | | | pass |
+
+**Closing tree (review fix pass; commit "early-growth review fixes", run Nov 30 00:03-00:52 UTC from a worktree of
+it, `test-output/early-growth/samples2/`, each run with `FIRSTPLAY_DAYS_CHECKPOINT`):**
+
+| run | workers | brood | P | C | growth check |
+|---|---|---|---|---|---|
+| r1-1 | 14, 14, 14 | 10, 19, 17 | 3.82, 7.58, 1.79 | 11.74, 17.19, 15.48 | pass |
+| r1-2 | 14, 14, 14 | 10, 18, 17 | 3.82, 8.96, 2.1 | 11.74, 16.62, 18.52 | pass |
+| r1-3 | 14, 14, 14 | 10, 19, 18 | 3.82, 7.04, 2.18 | 11.74, 15.44, 18.02 | pass |
+| r2-1 | 10, 10, 10 | 11, 18, 13 | 2.93, 4.65, 1.53 | 10.02, 13.4, 15.94 | pass |
+| r2-2 | 10, 10, 10 | 11, 17, 14 | 2.93, 6.57, 1.59 | 10.02, 14, 17.69 | pass |
+| r2-3 | 10, 10, 10 | 11, 19, 17 | 2.93, 6.04, 1.5 | 10.02, 13.85, 16.6 | pass |
+| r3-1 | 10, 10, 10 | 11, 16, 17 | 2.21, 6.57, 3.74 | 12.65, 13.32, 15.69 | pass |
+| r3-2 | 10, 10, 10 | 11, 15, 15 | 2.21, 6.99, 3.87 | 12.65, 14, 14.88 | pass |
+| r3-3 | 10, 10, 10 | 11, 15, 15 | 2.21, 6.7, 3.96 | 12.65, 14, 14.66 | pass |
+| f1-1 | 11, 11, 11 | 17, 19, 19 | 4.91, 4.73, 1.65 | 13.19, 14.8, 16.52 | pass (26 shots) |
+| f1-2 | 14, 14, 14 | 10, 18, 15 | 3.82, 9.53, 2.13 | 11.74, 17.2, 17.14 | pass (26 shots) |
+
+**Closing tree: resumed 9 of 9 (3 of 3 per seed), uninterrupted title to 25 2 of 2.** `f1-1` reached beat 16 in the
+exact state of the run that failed there before (11 workers; stores 10.4796 C / 2.5505 P before the walk home, as in
+`b-s1fullh-fail1`) and handed its load over: the beat-16 steering path is now exercised on its failing case. Both fixed sample
+sets together (both trees): resumed 17 of 18 (seed 2 5 of 6), uninterrupted 5 of 5; not in these counts, listed below:
+two seed-2 runs outside the sets on the earlier tree (one pass, one fail on the same gate) and the uninterrupted run
+that failed at beat 16 before the steering edit.
+The earlier sample set below ran on the tree before the close change (item 8 on).
 
 **Close on the user's machine (Nov 29 evening; Windows 11, Node 26, Chromium 1243 via global Playwright 1.63.0,
 software WebGL).** The browser runs are not reproducible run to run: the game loop runs as many ticks per frame as fit a
@@ -229,9 +255,14 @@ R34 4 of 5, R27 4 of 5. The reference number is not: workers at winter 2 98 agai
 item 6 bar was >= 105; early-growth's spec sets none for year two). Over all 15 colonies the closing tree has 295
 workers at the second winter against the base's 324 (-9 %), lower in 9 colonies, higher in 3, equal in 3 (sign test,
 two-sided, p ~ 0.15) - not significant at n = 15 with one chaotic sample per colony, but leaning one way; a real cost of
-the fix is not excluded. I keep fix 2: it is the defect fix the browser growth check depends on (A, B; HANDOFF lesson: a defect fix is kept
-unless switch-off runs show it is the cause of a loss - here they show it is one of two contributors, not the cause of
-a missed bar). **Item 8 is switched off by default** (commit "early-growth close"): the spec made it conditional on
+the fix is not excluded. **On the closing tree the whole year-two drop is fix 2's** (review finding; the closing tree's final state hashes equal
+the item-8-off arm's on all five long-run colonies, and the queen fix does not act headless): -16 workers at winter 2
+on the five (114 -> 98, kitchen-door #3 20 -> 12 the largest), -29 (-9 %) over 15. I keep fix 2 and own that cost: it is
+the defect fix the browser growth check depends on (A, B), and no bar is missed with it alone (R34 4 of 5, R27 4 of 5,
+R22 5 of 5; year one 15 of 15, 258). The likely mechanism is the rule itself - brood now stays where carriers put it on
+sagging floors and passage mouths instead of being re-sorted into the room proper (A) - not settled; owner: a
+follow-up colony-life item (measure brood placement and nursery temperature / tending with and without the rule on
+kitchen-door #3). **Item 8 is switched off by default** (commit "early-growth close"): the spec made it conditional on
 changing no flood, and it changes which samples are wet, which moved woodland-edge #2 and car-park-verge #1 and, together
 with fix 2, took R34 below its bar. Drownings do not single it out (car-park-verge #1 drowns 1 with both, 1 with fix 2
 off, 2 with item 8 off): the effect is chaotic, not a drowning trap. The code stays behind `buildSpill(..., {
@@ -251,7 +282,7 @@ Also seen, not from this task: suburban-garden #1's queen (alive) lays no egg in
 | 5 test world hand-over | done | `cheat.completeFounding` on a colony that has its workers already (the test world) finishes the opening as the game's hand-over does: queen into the royal chamber, `handover()`, phase `handover` then `done`. `src/sim/colony/founding/finishNow.ts`, `commands.ts`; test `finishNow.test.ts` (2). panels.mjs's stand-in can go (app owner). |
 | 6 "Stalled: No diggers free" | reported, not a defect | Seed 1 from day 5 (`s1full-dig.log`): dig demand 16 (the architect's food chamber, 8 slots, and the player's plan from beat 20, 8 slots), dig target 4 of 14 workers (GDD 02 §6.3's half pass after nurse, queen-care, forage, store); the diggers work one plan at a time, so the other plan's slots stay empty past the stall debounce, it reads "stalled: no-diggers", and flips back to active when a digger frees. The label is true. Owner if wanted: UI / architect wording ("waiting for diggers"). |
 | 7 harvest-liquid after a tapped drink | reported, not a defect | `controls.log` (look3, look4, look6, app-seams-2): the script reads the action 60 ticks after the tap with the crop at 0.27 of 1, not full; the drink runs "until full" by GDD 01 §7.3 (DRINK_FULL_S 20). Guard test `src/sim/ants/actions/harvestFull.test.ts` (the drink ends when full while metabolism draws on the crop). Owner: the e2e script's finding text. |
-| 8 flood last-layer shape | implemented, **off by default at the close** (it moves the sim: C) | `src/sim/nest/flood/spill.ts` `orderWithinLayers`: inside each spill layer the samples read as flooded lowest first, then by distance to the pool bottom; the volume, wall and drainage tables stay in the priority flood's order, so no flood volume, level or drainage changes. Test `src/sim/nest/flood/layerOrder.test.ts`: tables and levels equal to a flood-order build, each layer the same set (volumes), and the in-layer order (red without). |
+| 8 flood last-layer shape | **not delivered**: implemented, then switched off by default at the close because it moves the sim (C); the straight diagonal water edges remain in the game. Owner: a visual pass (render-side shaping that keeps the sim's wet set). | `src/sim/nest/flood/spill.ts` `orderWithinLayers`: inside each spill layer the samples read as flooded lowest first, then by distance to the pool bottom; the volume, wall and drainage tables stay in the priority flood's order, so no flood volume, level or drainage changes. Test `src/sim/nest/flood/layerOrder.test.ts`: tables and levels equal to a flood-order build, each layer the same set (volumes), and the in-layer order (red without). |
 | 9 winter-sugar minors | done | tendFloor's positive path and its wiring: covered by the reviewer's `src/sim/colony/allocation/tendFloor.verify.test.ts` (8 tests, green; `computeDemand` -> `core.acc`, `planTargets` edge cases; `allocateColony` passes the key through unchanged). DEVIATIONS D45: the closing tree's numbers added (13 of 15, 261, R27 at winter 2 in 4 of 5). R14: `playerOpening.long.test.ts` holds a hand-over that stays cold to `R14_COLD_TICKS` = 2 x R14 (8 game hours) from the hand-over (FOUNDRESS_LONG; not rerun here). |
 | 10a nest/escapeDig | reported, cause found, not fixed | The escape shaft plan stops at 8.00 of 8.25 voxels (3.03 % left, PLAN_SNAP needs 3 %): its last two closed targets lie at ground level at the shaft's lip (carve 98 and 125 of 255, OPEN_MIN 128), with an open face, two diggers in the slots, and their bites do not open them, so the sphere never reaches 90 % and the entrance never opens. Owner: nest digging (bite at the surface crust / plan completion). |
 | 10b flood/readersCost.verify | reported, not a defect | The readers rebuild the spill geometry on every carve by design (`runtime.ts spillForReaders`, required by `readersRestore.verify` so a running and a loaded game agree): 30 builds in 300 ticks against the throttle's 7, 2.6 ms each on the small test nest. The two reviews ask for opposite things; owner: integrator ruling. |
@@ -276,6 +307,34 @@ folder (`test-output/early-growth/tests-close/`):
   the five long-run colonies match sweep2's table exactly: headless runs are the same on both machines.
 - New test with the close change: `nest/flood/layerOrder.test.ts` "the default build keeps the flood order inside
   each layer" (red before the change, green after; the item-8 order is tested with `layerOrder: true`).
+
+## E2. Independent review and fix pass (Nov 29-30)
+
+Review (independent, adversarial; `reviews/early-growth.json`): **fail**, 4 major and 5 minor findings. Fix pass:
+
+1. *Fix 2's wiring had no red test* (the actions testkit's fake answers `findRestingChamber` and `findChamberAt` alike).
+   New `src/sim/ants/behaviours/nest/broodFloorPutDown.test.ts` through the real ports: an egg released on a pit floor
+   under the nursery gets the nursery's `chamberId` - red with `placeBrood` back on `findChamberAt`, green with it.
+2. *No browser run on the closing tree*: rerun (B, "closing tree").
+3. *Attribution*: C restated - on the closing tree the year-two drop is fix 2's alone, owned there.
+4. *Two meanings of "in a room"*: `updateOccupancy` (`src/sim/nest/chambers/upkeep.ts`) counted brood by the
+   ellipsoid only, so brood on a sagging floor counted in a room for hazards and the nursery board and in no room for
+   occupancy (brood score, capacity, nest-space pressure). It now falls back to `findRestingChamberImpl` when no
+   ellipsoid contains the brood; test in `broodFloorPutDown.test.ts` (red before). Sloped passage mouths decided and
+   pinned (`floorBelow.test.ts`): a passage leaving the room floor rests in the room within 2 BU under the record (it is
+   joined to the room, open above), not further down. Re-measured from a worktree of the fix commit: the 15-colony
+   sweep gives the same rows (15 of 15, 258; 3 of 15 final-state hashes differ at winter - occupancy is saved state),
+   and all 15 long runs end at day 40 with the same final state hashes as before the change (e.g. woodland-edge #2
+   b3026319): behaviour-neutral on these colonies; it removes the inconsistency, it does not recover the year-two loss.
+   Tables: \`docs/handoff/early-growth-close-sweep-table.md\`, \`early-growth-close-longrun-table.md\` (regenerated).
+5. Minors: seed 2 reported as k of n over every run on one tree (B); the beat-16 steering edit is accepted by the
+   integrator (tests/e2e is the app owner's file: the edit adds walking only after a refused unload above the room and
+   changes no assertion; its path was exercised on the closing tree by \`samples2/f1-1\`, in the failing run's state, and
+   passed - B); item 8 listed as
+   not delivered (D); runs in this close used up to 7 life runs at once plus one browser (32-core machine, 32 GB; results
+   are bit-identical whatever the parallelism, HANDOFF's "3 at a time" was for the 4-core cloud box); worktrees removed
+   after use; the R14 cold-bound test (`FOUNDRESS_LONG=1 playerOpening.long.test.ts`) run: 4 of 4 green (12 min); the
+   burst26 rule-off numbers come from a scratch edit, not kept.
 
 ## F. Contracts and DEVIATIONS
 

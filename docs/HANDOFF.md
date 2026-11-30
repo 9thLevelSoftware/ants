@@ -203,6 +203,9 @@ Per-task "still wrong" lists: `winter-sugar-report.md` §"What is still wrong", 
 
 ## 5. The task that was running: `early-growth` (paused 18:03 UTC, NOT closed)
 
+> **Update 2026-11-30:** closed from the CLI on branch `early-growth-close` - see `docs/STATUS.md` ("Nov 30 ~01:00 UTC")
+> and `docs/design/tasks/early-growth-report.md`. The steps below are history. Next is §6 item 1 (app QA).
+
 Spec `docs/design/tasks/early-growth.md` (+ Integrator ruling 1 at its tail); progress
 `docs/design/tasks/progress/early-growth-impl.md`; draft report `docs/design/tasks/early-growth-report.md`.
 
