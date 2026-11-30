@@ -14,7 +14,7 @@ import { detectRegions, nestSampleBox, type Region } from './detect';
 import { applyFoundingCell } from './foundingCell';
 import { planG } from '../plans/geometry';
 import { planCache } from '../plans/targets';
-import { applyDetection, chamberAtIn, designateChamberImpl, refreshChamberMarch } from './registry';
+import { applyDetection, chamberAtIn, designateChamberImpl, findRestingChamberImpl, refreshChamberMarch } from './registry';
 
 /**
  * Detection pass over one nest: regions connected to the nest's cavity, then the identity rules, then (while the
@@ -94,7 +94,10 @@ export function updateOccupancy(sim: Sim, nest: Nest): void {
   }
   for (const b of sim.stores.brood.list) {
     if (!b.alive || b.colony !== nest.colony || b.carriedBy >= 0) continue;
-    const c = chamberAtIn(sim, nest, b.pos);
+    // brood lying on a room's floor below the chamber record rests in that room (placeBrood's rule, early-growth):
+    // counted there too, so occupancy, hazards and the nursery board agree on where it lies
+    let c = chamberAtIn(sim, nest, b.pos);
+    if (!c) { const r = findRestingChamberImpl(sim, b.pos); if (r && nest.chambers.includes(r)) c = r; }
     if (c) c.occupancy.brood += BROOD_SPACE[b.stage];
   }
   for (const it of sim.stores.items.list) {
