@@ -12,6 +12,7 @@ import { censusOf } from '../census';
 import { coreOf } from '../core';
 import { clusterOf } from './climate';
 import { dayNeedC, metFactor } from './model';
+import { colonyWinterWorkerC } from './begin';
 
 export interface WinterStoresNeed {
   /** The lapse's C need: winter days x the winter day's C need at the cluster temperature now, loads. */
@@ -30,11 +31,11 @@ export function winterStoresNeed(sim: Sim, col: Colony): WinterStoresNeed {
   const queen = sim.stores.ants.get(col.queenId);
   const params = {
     tColdStress: def.winter.tColdStress, baseLoss: def.winter.wintBaseLoss, metBase: def.winter.wintMetBase,
-    q10: def.winter.wintQ10, lossMult: difficultyValue(sim, 'winterLossMult'), queenDeathP: 0,
+    q10: def.winter.wintQ10, lossMult: difficultyValue(sim, 'winterLossMult'), queenDeathP: 0, workerC: colonyWinterWorkerC(sim, def, col),
   };
   const fMet = metFactor(params, clusterOf(sim, col).tNow);
   // eggs hatch at Begin (begin.ts), so they winter as larvae
-  const lapseC = seasonLength(sim.state) * dayNeedC(cen.workers, cen.eggs + cen.larvae, !!queen && queen.alive, fMet);
+  const lapseC = seasonLength(sim.state) * dayNeedC(cen.workers, cen.eggs + cen.larvae, !!queen && queen.alive, fMet, params.workerC);
   const acc = coreOf(col).acc;
   const springC = WINTER_STORES_SPRING_GD * ((acc['inst.upkeepC'] ?? 0) + (acc['inst.queenC'] ?? 0));
   return { lapseC, springC, needC: lapseC + springC };

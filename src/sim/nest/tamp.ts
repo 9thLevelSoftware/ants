@@ -98,14 +98,28 @@ function passageSafeFloor(sim: Sim, floor: Vec3[], r: number, across: number): V
 }
 
 /**
- * Samples across a passage the species' workers can walk (the passage rule): TAMP_MIN_HEADROOM_BU body lengths of
- * its largest worker caste, rounded up to whole samples (3 = 1.5 BU for the standard worker).
+ * Samples across a passage the colony's workers can walk (the passage rule): TAMP_MIN_HEADROOM_BU body lengths of
+ * its largest worker caste, rounded up to whole samples (3 = 1.5 BU for the standard worker). Only castes that live
+ * in the colony count (task species-carpenter-viability): a caste not yet reared (Camponotus media and majors unlock
+ * in colony year 3) sized a year-one tunnel for an ant it never held, its eroded core was empty in the 2.5 BU founding
+ * tunnel and the rule fell back to plain connectivity, so tamped pellets closed the tunnel to a sheet. With no nest
+ * (or no colony) every worker caste of the species counts, as before.
  */
 export function tampPassageSamples(sim: Sim, nest: Nest | undefined): number {
-  const species = sim.getSpecies((nest ? sim.stores.colonies.get(nest.colony)?.species : undefined) ?? sim.species.id) ?? sim.species;
+  const col = nest ? sim.stores.colonies.get(nest.colony) : undefined;
+  const species = sim.getSpecies(col?.species ?? sim.species.id) ?? sim.species;
   let len = 1;
-  for (const c of species.castes) if (c.caste !== 'queen' && c.caste !== 'gyne' && c.caste !== 'male') len = Math.max(len, c.lengthBu.mean);
+  for (const c of species.castes) {
+    if (c.caste === 'queen' || c.caste === 'gyne' || c.caste === 'male' || c.lengthBu.mean <= len) continue;
+    if (col && !hasLivingCaste(sim, col.id, c.caste)) continue;
+    len = c.lengthBu.mean;
+  }
   return Math.ceil((TAMP_MIN_HEADROOM_BU * len * sim.world.bu) / sim.carve.voxel - 1e-9);
+}
+
+function hasLivingCaste(sim: Sim, colonyId: number, caste: string): boolean {
+  for (const a of sim.stores.ants.list) if (a.alive && a.colony === colonyId && a.caste === caste) return true;
+  return false;
 }
 
 /** Floor samples around p: open, inside the substrate, with a non-open sample below, within `radius` of p (scan order). */

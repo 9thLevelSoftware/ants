@@ -126,6 +126,13 @@ export function intensityAt(sim: Sim, p: Vec3): number {
   return humanRainRateAt(sim, p.x, p.z) > 0 ? FLOOD_HUMAN_WATER_INTENSITY : sky;
 }
 
+/**
+ * Additive hook (species-carpenter-viability): a species module may declare that a nest takes no pooled water (no
+ * entrance inflow, no seepage). The wood-nesting module answers for nests carved in wood, where rain acts through
+ * the wood's moisture (GDD 07 §6.2.2) instead. Null (the default) leaves every nest to GDD 03 §11.1.
+ */
+export const nestWaterRule: { dry: ((sim: Sim, nest: Nest) => boolean) | null } = { dry: null };
+
 /** A founding nest in its claustral phase (sealed cell, or the plug being reopened by the first workers). */
 export function isClaustralCell(nest: Nest | undefined): boolean {
   const st = nest?.founding?.state;
@@ -179,6 +186,7 @@ function siteFactors(sim: Sim, e: Entrance): SiteFactors {
 export function entranceInflow(sim: Sim, e: Entrance, iOverride = -1, nest?: Nest): EntranceInflow {
   const intensity = iOverride >= 0 ? (isInteriorAt(sim.world, e.pos.x, e.pos.z) ? 0 : iOverride) : intensityAt(sim, e.pos);
   const out: EntranceInflow = { entranceId: e.id, intensity, catchment: 1, cover: 1, rim: 1, state: 0, q: 0 };
+  if (nest && nestWaterRule.dry?.(sim, nest)) return out;
   if (intensity <= 0) {
     out.state = isClaustralCell(nest) ? FLOOD_FOUNDING_PLUG_FACTOR : FLOOD_STATE_FACTOR[e.status] ?? 1;
     return out;
@@ -195,7 +203,7 @@ export function entranceInflow(sim: Sim, e: Entrance, iOverride = -1, nest?: Nes
 /** Seepage into the nest's chambers from saturated subsoil, BU^3/s. */
 export function seepageOf(sim: Sim, nest: Nest): number {
   const m = sim.state.env.moisture;
-  if (m.nx <= 0) return 0;
+  if (m.nx <= 0 || nestWaterRule.dry?.(sim, nest)) return 0;
   let q = 0;
   for (const c of nest.chambers) {
     const ix = Math.min(m.nx - 1, Math.max(0, Math.floor(c.center.x / m.cell)));

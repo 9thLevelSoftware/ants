@@ -110,6 +110,15 @@ export const FRASS_FALL_MAX_BU = 400;
 /** A landing point closer than this to the wood it fell from is still on it (the next roll step decides), BU. */
 export const FRASS_LAND_CLEAR_BU = 0.25;
 
+/**
+ * Chamber humidity in wood (GDD 03 §9.2 "Wood (T3)"): RH = WOOD_RH_MIN + WOOD_RH_SPAN x smoothstep(WOOD_RH_MC_LO,
+ * WOOD_RH_MC_HI, wood moisture), moisture as a fraction (mc % / 100).
+ */
+export const WOOD_RH_MIN = 0.5;
+export const WOOD_RH_SPAN = 0.5;
+export const WOOD_RH_MC_LO = 0.08;
+export const WOOD_RH_MC_HI = 0.20;
+
 /** Decay class at which wood crumbles: not nestable, chambers unstable, sites abandoned (GDD 07 §6.2.2 class 4). */
 export const CRUMBLING_DECAY = 4;
 /** Warmth a satellite in interior (heated) wood gains in the candidate score, °C (Ch 06 §2.5 Tint 20-23 vs outdoors) [EST]. */

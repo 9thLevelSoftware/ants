@@ -1,5 +1,9 @@
 # FOUNDRESS — handoff for a new AI session
 
+> **Resume point (2026-11-30 ~15:00 UTC):** read `docs/STATUS.md`'s last entry ("PAUSED Nov 30") first. Since this
+> file was written: early-growth closed (PR #2), app-qa done (PR #3), build republished, species viability in progress
+> (carpenter implemented, not reviewed).
+
 Written 2026-11-29 ~18:10 UTC by the orchestrating session (cloud, claude.ai/code), at the user's request, before the
 user switches to Claude Code CLI. Read this file first, then `docs/STATUS.md` from "### Nov 27" to the end (the earlier "PAUSED" entries in STATUS show
 how past resumes were done).

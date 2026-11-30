@@ -32,6 +32,18 @@ const Y1_WORKERS: Record<string, { min: number; max: number }> = {
   'messor-barbarus': { min: 15, max: 40 }, 'atta-texana': { min: 100, max: 300 },
 };
 
+/**
+ * Species whose year-one eggs, by their GDD, overwinter as larvae instead of eclosing before winter: Camponotus lays
+ * only inside its two windows (d28 0.5-3.0 and 9.5-12.5), a founding of the default start hands over around d 10.6-11.2,
+ * inside the late-summer window, and GDD 07 §5.2.2 "Brood fate by window" says "late-summer eggs -> larvae that
+ * overwinter (diapause) and eclose next June-July (d 6-10)"; its y1 target is 6-12 workers (§5.2.4). For these the
+ * growth check reads: workers at the end inside the y1 band (nanitics age out and none is replaced before winter by
+ * design), eggs laid when laying was possible, and larvae alive at the end (the brood the colony takes into winter);
+ * not "at least the first workers" and not "an eclosion once the first clutch is due" (task
+ * species-carpenter-viability).
+ */
+const Y1_EGGS_OVERWINTER: ReadonlySet<string> = new Set(['camponotus-pennsylvanicus']);
+
 /** Laying must have been possible this long within one day before a run without eggs counts against growth, gd. */
 const LAY_OPEN_MIN_GD = 0.25;
 
@@ -84,8 +96,14 @@ export function judge(r: LifeReport): Verdict {
   const couldLay = live.some((d) => (d.stuck.layOpenGd ?? ((d.state.layPotential ?? 1) > 0.5 ? 1 : 0)) >= LAY_OPEN_MIN_GD);
   const due = firstClutchDue(r);
   const curveOk = due.dueDay < 0 || eclosed > 0;
-  add('growth', wEnd >= w0 && maxRate <= 0.3 && (eggs > 0 || !couldLay) && curveOk,
+  const overwinters = Y1_EGGS_OVERWINTER.has(r.options.species);
+  const larvaeEnd = days[days.length - 1].state.larvae;
+  const growthOk = overwinters
+    ? wEnd >= y1.min && maxRate <= 0.3 && (eggs > 0 || !couldLay) && larvaeEnd > 0
+    : wEnd >= w0 && maxRate <= 0.3 && (eggs > 0 || !couldLay) && curveOk;
+  add('growth', growthOk,
     `workers ${w0} -> ${wEnd} (y1 target ${y1.min}-${y1.max}); max daily growth ${(maxRate * 100).toFixed(0)} %; eggs laid ${eggs}; `
+    + (overwinters ? `year-one eggs overwinter as larvae (GDD 07 §5.2.2): larvae at the end ${larvaeEnd}; ` : '')
     + `eclosed ${eclosed}; first clutch DU by the end ${due.du.toFixed(2)} of ${due.need.toFixed(2)}${due.dueDay >= 0 ? ` (due on day ${due.dueDay})` : ''}; `
     + `laying potential per day ${live.map((d) => d.state.layPotential ?? '?').join(',')}; laying permitted gd per day ${live.map((d) => d.stuck.layOpenGd ?? '?').join(',')}`);
 

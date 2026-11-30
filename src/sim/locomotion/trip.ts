@@ -59,6 +59,8 @@ const DOWN: Vec3 = { x: 0, y: -1, z: 0 };
 /** A goal farther than this from any surface is moved onto the surface below (or above, if inside a solid), BU. */
 const SNAP_TOL_BU = 0.2;
 const SNAP_MAX_BU = 16;
+/** An entrance whose outward direction has |y| below this opens sideways (a log's flank), not up out of the ground. */
+const SIDE_ENTRANCE_DIR_Y = 0.7;
 
 /**
  * Moves a goal point onto the walkable surface: a point in open space (a chamber's centre, a point above the
@@ -303,6 +305,18 @@ export function planLeg(sim: Sim, w: Walker, s: NavScratch, r: LocoRuntime, here
     if (planDescent(sim, w, s, r)) return true;
     s.entranceId = e.id;
     if (distXZ(w.pos, e.pos) <= e.radius + P.entranceHandover) {
+      // an opening in the side of a solid (a log's flank: a wood nest) above a walker on the surface: a horizontal aim
+      // pushes her into the undercut below it, so she first climbs to the face outside the mouth, aiming in 3D
+      // (species-carpenter-viability: foragers waited under the log for up to 4000 ticks and died 'lost'). Openings in
+      // the ground face up (|dir.y| >= SIDE_ENTRANCE_DIR_Y) and keep the horizontal approach; so does a walker already
+      // at the mouth's height.
+      const side = Math.abs(e.dir.y) < SIDE_ENTRANCE_DIR_Y;
+      if (side && w.medium === 'surface' && w.pos.y < e.pos.y - P.bu) {
+        set3(_d, e.pos.x + e.dir.x * P.bu, e.pos.y, e.pos.z + e.dir.z * P.bu);
+        setSeek(w, s, _d);
+        s.seekDown = 1;
+        return true;
+      }
       set3(_d, e.pos.x - e.dir.x * P.bu, e.pos.y - e.dir.y * P.bu, e.pos.z - e.dir.z * P.bu);
       setSeek(w, s, _d);
       return true;

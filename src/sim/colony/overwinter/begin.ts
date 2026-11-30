@@ -27,10 +27,52 @@ import {
   capLapseLosses, cappedCauseMults, dayNeedC, metFactor, runWinterModel, sparedWorkersFood, type WinterInput, type WinterOutcome, type WinterParams,
 } from './model';
 import { rankWhy } from './report';
+import { upkeepOfCaste } from '@/sim/species/derive';
+import { WINT_C_PER_WORKER } from '@/sim/balance/lifecycle';
 
 /** The model's parameters for a colony (species winter data, difficulty). */
-export function winterParams(sim: Sim, def: SpeciesDef): WinterParams {
+/**
+ * Winter C per worker per day at fMet 1: the resting upkeep of the species' first worker caste (GDD 06 §6 "0.08 C/GD
+ * per resting worker ... from directions J", read per species: GDD 07 tables; Lasius' worker is the reference worker,
+ * exactly WINT_C_PER_WORKER). Task species-carpenter-viability: a Camponotus minor rests at 0.032, not 0.08.
+ */
+export function winterWorkerC(def: SpeciesDef): number {
+  const cd = def.castes.find((c) => isWorkerCaste(c.caste));
+  return cd ? casteRestC(def, cd) : WINT_C_PER_WORKER;
+}
+
+/** Resting upkeep of a worker caste at its mean mass (exactly WINT_C_PER_WORKER for the reference worker). */
+function casteRestC(def: SpeciesDef, cd: SpeciesDef['castes'][number]): number {
+  const m = cd.casteMassMg / def.stdMassMg;
+  return m === 1 && !cd.upkeepOverride ? WINT_C_PER_WORKER : upkeepOfCaste(cd, m).restC;
+}
+
+/**
+ * The colony's winter C per worker: the count-weighted mean of its living workers' caste resting upkeep (a colony of
+ * one caste, or a species with one worker caste, gets that caste's value directly: Lasius exactly 0.08); no worker
+ * alive: the species' first worker caste. Polymorphic colonies (Camponotus from year 3, Messor, Atta) pay for their
+ * medias and majors.
+ */
+export function colonyWinterWorkerC(sim: Sim, def: SpeciesDef, col: Colony): number {
+  const workerCastes = def.castes.filter((c) => isWorkerCaste(c.caste));
+  if (workerCastes.length <= 1) return winterWorkerC(def);
+  const counts = new Map<string, number>();
+  for (const a of sim.stores.ants.list) if (a.alive && a.colony === col.id && isWorkerCaste(a.caste)) counts.set(a.caste, (counts.get(a.caste) ?? 0) + 1);
+  let n = 0, sum = 0, only: SpeciesDef['castes'][number] | null = null;
+  for (const cd of workerCastes) {
+    const k = counts.get(cd.caste) ?? 0;
+    if (k <= 0) continue;
+    only = n === 0 ? cd : null;
+    n += k;
+    sum += k * casteRestC(def, cd);
+  }
+  if (n === 0) return winterWorkerC(def);
+  return only ? casteRestC(def, only) : sum / n;
+}
+
+export function winterParams(sim: Sim, def: SpeciesDef, col?: Colony): WinterParams {
   return {
+    workerC: col ? colonyWinterWorkerC(sim, def, col) : winterWorkerC(def),
     tColdStress: def.winter.tColdStress, baseLoss: def.winter.wintBaseLoss, metBase: def.winter.wintMetBase,
     q10: def.winter.wintQ10, lossMult: difficultyValue(sim, 'winterLossMult'), queenDeathP: difficultyValue(sim, 'winterQueenDeathP'),
   };
@@ -128,13 +170,13 @@ export function beginOverwinter(sim: Sim, col: Colony, def: SpeciesDef): WinterR
     larvae: larvae.length, pupae: pupae0 - (broodLosses.temperature ?? 0), c: col.stores.c, p: col.stores.p,
     queenAlive: !!queen && queen.alive, ...climate, floodSafety: cluster.floodSafety, humidity: cluster.humidity,
   };
-  const params = winterParams(sim, def);
+  const params = winterParams(sim, def, col);
   const rngAtModel = rngClone(rng);
   let out = runWinterModel(input, params, rng);
   // R24: what the lapse may take of the workers, and the presentation's day series scaled to it. Short stores are an
   // alerted hazard when the winter notice's own arithmetic (overwinter/system.ts storeDays) showed fewer days of
   // stores than the winter has
-  const storesShort = col.stores.c < days * dayNeedC(input.workers, input.larvae, input.queenAlive, metFactor(params, cluster.tNow));
+  const storesShort = col.stores.c < days * dayNeedC(input.workers, input.larvae, input.queenAlive, metFactor(params, cluster.tNow), params.workerC);
   const alerted = alertedCauses(sim, col);
   if (storesShort) alerted.add('starvation');
   const cap = WINT_LAPSE_LOSS_CAP_FRAC * difficultyValue(sim, 'winterLossMult') * workers.length;

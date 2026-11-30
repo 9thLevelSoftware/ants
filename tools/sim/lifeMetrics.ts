@@ -239,7 +239,7 @@ export function readState(sim: Sim, day: number, season: string): DayState {
   const winter = col ? winterStoresNeed(sim, col) : null; // R27
   const mine = new Set(sim.stores.nests.list.filter((n) => n.alive && n.colony === s.player.colonyId).map((n) => n.id));
   for (const it of sim.stores.items.list) {
-    if (it.alive && it.kind === 'soil-pellet' && mine.has(it.nestId) && it.carrierIds.length === 0) pellets++;
+    if (it.alive && (it.kind === 'soil-pellet' || it.kind === 'frass') && mine.has(it.nestId) && it.carrierIds.length === 0) pellets++;
   }
   return {
     day, tick: s.tick, season, workers, byCaste, queenAlive, queenReserveP: round(queenReserveP), eggs, larvae, pupae,

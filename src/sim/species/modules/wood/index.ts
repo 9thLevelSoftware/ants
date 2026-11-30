@@ -18,8 +18,21 @@ import { colonyHourly } from './colonyPass';
 import { frassFallPass } from './frassFall';
 import { woodInvariants } from './invariants';
 import { woodBehaviours } from './behaviours';
+import { chamberRhRule } from '@/sim/colony/envAdapter';
+import { woodChamberRh } from './chamberRh';
+import { nestWaterRule } from '@/sim/nest/flood/inflow';
+import { woodNestTakesNoWater } from './noPooledRain';
 
 installWoodHooks();
+// chamber humidity in wood (GDD 03 §9.2 wood row): chained, not replaced (the slot is single; fungus chains too)
+const previousRhRule = chamberRhRule.fn;
+if (previousRhRule !== woodChamberRh) {
+  chamberRhRule.fn = previousRhRule
+    ? (sim, chamberId) => woodChamberRh(sim, chamberId) ?? previousRhRule(sim, chamberId)
+    : woodChamberRh;
+}
+// no pooled rain in wood nests (GDD 07 §6.2.2: rain acts through the wood's moisture)
+nestWaterRule.dry = woodNestTakesNoWater;
 
 /** Systems of this module (each with a `phase`). */
 export const systems: readonly System[] = [

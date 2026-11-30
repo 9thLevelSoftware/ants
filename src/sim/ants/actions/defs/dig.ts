@@ -9,7 +9,7 @@ import {
   ACTION_MIN_TICKS, DIG_SLOPE_DEFAULT_DEG, DIG_SLOPE_MAX_DEG, DIG_SLOPE_MIN_DEG, PELLET_BULK_PER_BU3, PLUG_DIG_FACTOR, SEAL_ENTRANCE_S,
   SEAL_THROAT_BU, UNSEAL_PELLET_VOLUME_BU3,
 } from '@/sim/balance/actions';
-import { PLUG_AHEAD_BU, PLUG_RADIUS_BU } from '@/sim/balance/nest';
+import { FRASS_MATERIALS, PLUG_AHEAD_BU, PLUG_RADIUS_BU } from '@/sim/balance/nest';
 import { removeItem, spawnItem } from '@/sim/entities';
 import { TICKS_PER_SECOND } from '@/sim/time';
 import { carriedItem, releaseCarried, takeItem } from '../carry';
@@ -310,8 +310,9 @@ export const unsealEntranceDef: ActionDef = {
     const opened = ports.unsealEntrance(sim, t.id, ant.id);
     const volume = UNSEAL_PELLET_VOLUME_BU3;
     const material = sim.field.materialAt(e.entrance.pos);
+    // the pellet's kind follows its material as every other pellet's (GDD 03 §1.3: frass from wood and insulation)
     const pellet = spawnItem(sim, {
-      kind: 'soil-pellet', pos: ant.pos,
+      kind: FRASS_MATERIALS.includes(material) ? 'frass' : 'soil-pellet', pos: ant.pos,
       init: { volume, material, bulk: PELLET_BULK_PER_BU3 * volume, nestId: e.nest.id, colony: ant.colony },
     });
     takeItem(ant, pellet);

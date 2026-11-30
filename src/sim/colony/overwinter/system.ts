@@ -54,7 +54,8 @@ export function storeDays(sim: Sim, col: Colony): number {
   for (const a of sim.state.ants) if (a.alive && a.colony === col.id && isWorkerCaste(a.caste)) workers++;
   for (const b of sim.state.brood) if (b.alive && b.colony === col.id && (b.stage === 'larva' || b.stage === 'egg')) larvae++;
   const queen = sim.stores.ants.get(col.queenId);
-  const need = dayNeedC(workers, larvae, !!queen && queen.alive, metFactor(winterParams(sim, def), clusterOf(sim, col).tNow));
+  const wp = winterParams(sim, def, col);
+  const need = dayNeedC(workers, larvae, !!queen && queen.alive, metFactor(wp, clusterOf(sim, col).tNow), wp.workerC);
   return need > 0 ? Math.floor(col.stores.c / need) : 0;
 }
 
